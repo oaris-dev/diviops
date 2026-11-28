@@ -78,7 +78,7 @@ static and visible. Dynamic VB additions are unsupported/static; there is no
 mutation-observer lifecycle. Reload the frontend after saving new modules.
 
 **Evidence boundary:** source-only implementation; browser acceptance is limited
-to synthetic fixtures and tracked separately. This is not live Divi/VB
+to synthetic fixtures. This is not live Divi/VB
 qualification or a VB-verified recipe. Synthetic-fixture results do not establish
 native VB round-trip behavior.
 
@@ -211,7 +211,7 @@ with the renderer sized off `window.innerWidth/innerHeight`. It *looks* fine on 
 - **Glued to the viewport.** The shader does not scroll with its section; it stays pinned to the screen.
 - **Bleeds over later sections.** On any page with content below the hero, the fixed canvas paints over that content as you scroll (verified: a fixed hero shader covering the section beneath it).
 - **Sized to the window, not the section.**
-- **Reads as an unwanted "parallax".** A common variant pairs the `fixed` canvas with `clip-path: inset(0 0 0 0)` (and/or `background-attachment: fixed`) on the hero. The clip windows the *stationary* canvas to the *moving* hero box, so on scroll the shader appears to slide underneath the content — a parallax effect nobody asked for. Same root cause (`fixed` + window sizing), just dressed up; the fix is the same (verified on `effects-…-hero` page id 159, 2026-06-03).
+- **Reads as an unwanted "parallax".** A common variant pairs the `fixed` canvas with `clip-path: inset(0 0 0 0)` (and/or `background-attachment: fixed`) on the hero. The clip windows the *stationary* canvas to the *moving* hero box, so on scroll the shader appears to slide underneath the content — a parallax effect nobody asked for. Same root cause (`fixed` + window sizing), just dressed up; the fix is the same.
 
 **Repair recipe (verified on 4 legacy pages, 2026-06-03):**
 1. `position: fixed → absolute`; `100vw/100vh → 100%`; add `position: relative; overflow: hidden` to the section. **Also drop any `clip-path: inset(…)` and `background-attachment: fixed`** — once the canvas is `absolute` and section-scoped, the clip/attachment hacks are exactly what produced the parallax artifact.

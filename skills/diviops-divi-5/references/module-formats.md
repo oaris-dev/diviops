@@ -419,7 +419,7 @@ tiers remain unchanged.
 
 > Generated against Divi `5.19.1`, schema `adba199f8b8c…`.
 
-Per CLAUDE.md "Suite architecture coherence": schema dump is the canonical index; VB-verified prose above is the canonical interpretation. The two sections are complementary, not competing — prose explains surprises, this index enumerates paths exhaustively. On conflicts, the prose above wins (per `feedback_vb_first_verification`).
+The schema index lists the available paths. Where a path differs from observed Visual Builder behavior, follow the verified guidance above.
 
 <!-- END GENERATED:header -->
 

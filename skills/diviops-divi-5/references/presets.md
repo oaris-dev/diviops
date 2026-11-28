@@ -202,7 +202,7 @@ Top-level `groupPreset` key (singular, not plural):
 
 **`divi/spacing` shares one bucket for both module-level and inner-element-level spacing** — distinguished by the dotted-path `groupId`. A `divi/spacing` preset created from the module-level Spacing panel (`module.decoration.spacing`) and one created from a Composable Settings inner-element panel (`title.decoration.spacing`) both land in the same `et_divi_builder_global_presets_d5.group["divi/spacing"].items` map; the user UI surfaces them in the same "Spacing" preset list. The attr nesting under `attrs` MUST mirror the `groupId` path — a `title.decoration.spacing` preset's `attrs` is `{title: {decoration: {spacing: {...}}}}`, NOT `{module: {decoration: {spacing: {...}}}}`.
 
-> Other Composable Settings groups likely follow the same dotted-path pattern but only the three above are VB-verified to date. Treat any new dotted slot key as VB-canonical only after observing it in a VB-saved preset (`feedback_vb_first_verification`).
+> Other Composable Settings groups likely follow the same dotted-path pattern but only the three above are VB-verified to date. Treat any new dotted slot key as VB-canonical only after observing it in a VB-saved preset.
 
 **VB preset-apply semantics (Divi 5.10.1, corrected matrix verified 2026-08-13).** The exact `divi/heading` spacing results are `module.decoration.spacing` `{first-apply: strip, replacement: keep}` and `title.decoration.spacing` `{first-apply: keep, replacement: keep}`. Every replacement used a fresh distinguishable inline margin while preset A remained bound; both inner-title actions used their own fresh values. The kept values persisted through full VB reloads and matched authenticated frontend styles. This proves that inline stripping varies by exact slot and slot history; do not infer behavior for other modules or dotted paths. For MCP writes, review which local values should remain versus yield to the preset; see [Consolidation workflow](#consolidation-workflow).
 
@@ -331,7 +331,7 @@ The `et_divi_builder_global_presets_d5.group` map carries one bucket per `groupN
 | `divi/button` | Short identifier (`button`) | Button group preset |
 | `divi/spacing` | Dotted attribute path (`module.decoration.spacing`, `title.decoration.spacing`, `content.decoration.spacing`) | Composable Settings spacing — module-level AND inner-element-level share this bucket |
 
-Other group buckets (`divi/border`, etc.) likely exist but are not yet VB-verified in this project. Always observe a VB-saved preset before asserting a new bucket's existence (`feedback_vb_first_verification`).
+Other group buckets (`divi/border`, etc.) likely exist but are not yet VB-verified in this project. Always observe a VB-saved preset before asserting a new bucket's existence.
 
 ### Module-level presets
 

@@ -8,7 +8,7 @@ metadata:
 
 # DiviOps harness primer
 
-Cross-cutting conventions every DiviOps target-coverage skill (`diviops-divi-5`, `diviops-scf`, `diviops-fluentcart`, future slices) relies on. Read this when you're about to issue a `diviops_*` MCP call and want to know what the success / failure envelope looks like, how to preview a write, or which capability gate decides whether a tool is even registered for this session.
+Cross-cutting conventions every DiviOps target-coverage skill (`diviops-divi-5`, `diviops-scf`, `diviops-fluentcart`) relies on. Read this when you're about to issue a `diviops_*` MCP call and want to know what the success / failure envelope looks like, how to preview a write, or which capability gate decides whether a tool is even registered for this session.
 
 This skill carries no tool-surface documentation — tools live with the coverage slice that owns them.
 
@@ -93,7 +93,7 @@ Three layers must align for a coverage slice's tools to be live in the session:
 
 1. **Target presence** — the target plugin (Divi 5, SCF, FluentCart, …) is installed on the WP site. Detected via `class_exists()` or similar; reflected in the handshake's `available_targets`.
 2. **Module activation** — the user enabled the target's module in WP admin's Modules settings page. Reflected in the handshake's `active_modules`.
-3. **Project preference** — the user has not opted out of this slice for the current project on their machine. Persisted client-side; storage shape resolves during Phase B implementation.
+3. **Project preference** — the user has not opted out of this slice for the current project on their machine. This preference is client-side.
 
 If any layer is false, the slice declines activation even when the user's prompt matches its description. The harness primer skill (this one) does NOT have layer 1 or 2 gating — the primer's contract content is cross-cutting and load-bearing for every coverage slice's correctness, so it activates whenever any DiviOps task is detected.
 
@@ -172,4 +172,4 @@ Only if the user wants to **review or approve proposed changes across multiple p
 - Two layers above MCP, an agent retries a `page_trash` call after the network blip and you want to know whether the retry will throw → idempotent on already-trashed targets, returns `already_trashed: true`.
 - A coverage-slice skill mentions "the standardized envelope" and you want the canonical shape → this file is the source.
 
-When you need the actual tool list for a specific target, route to the coverage-slice skill (`diviops-divi-5` for Divi page authoring, `diviops-scf` for SCF data ops, future slices for future targets). The primer is the contract; the slice is the surface.
+When you need the actual tool list for a specific target, route to the coverage-slice skill (`diviops-divi-5` for Divi page authoring, `diviops-scf` for SCF data ops). The primer is the contract; the slice is the surface.

@@ -66,13 +66,11 @@ and interactions; no-access checks remain pending, never implied passes.
 
 ## Accepted Evidence
 
-The bounded walkthrough from issue 1624 was accepted 2026-09-13 on Divi 5.12.1:
-one unpublished native draft, page 1798, received user visual approval with
+In a Divi 5.12.1 walkthrough on 2026-09-13, one unpublished native draft received visual approval with
 disclosed interpretations. This was **export-assisted recovery from `.make`
 generation history** after direct MCP
 source-body reads failed, not successful direct retrieval or a guaranteed current,
-complete runnable export. The original direct-MCP criterion remains open;
-native Design-frame connector proof remains separate.
+complete runnable export. Direct retrieval and native Design-frame access were outside the verified result.
 
 - Desktop 1314x853, tablet 768x1024 and phone 390x844 had no horizontal overflow;
   three inline images loaded and two background images were visibly present.

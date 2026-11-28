@@ -258,7 +258,7 @@ Choose the responsive composition to match the approved reference. Two sibling n
 
 Use native Divi `disabledOn` for that split. Do not add breakpoint JavaScript when Divi visibility settings are enough. For Theme Builder header groups, `module.decoration.disabledOn.phone.value = "on"` is the verified hide mechanism; `module.decoration.layout.phone.value.display = "none"` can exist without hiding the group.
 
-The inspected marketing composition instead reused one native navigation tree: desktop floating panels, with tablet/phone categories expanding inline under a Menu button. Do not combine both architectures by accident or duplicate panel IDs. Its scoped breakpoint listener reset open state; it was not a replacement for native responsive positioning.
+A single native navigation tree can serve both layouts: desktop floating panels, with tablet/phone categories expanding inline under a Menu button. Do not combine both architectures by accident or duplicate panel IDs. Its scoped breakpoint listener reset open state; it was not a replacement for native responsive positioning.
 
 ## Reference-Aware Adaptation
 
@@ -302,9 +302,9 @@ Run site checks only with target-owner authorization; record unperformed checks 
 
 ## Evidence Boundary
 
-The 16 September 2026 marketing `REVIEW.md`, `menu-map.json`, saved `preview-content.html` / `header-integration.html` and read-only generator inspection support this extraction. The saved preview contains **47 blocks**, including preview context and one Code module for scoped CSS/JS; the integration artifact contains 41. Section/Row/Column/Group/Text/Image/Dropdown content remains native. The proof used one compact category and two two-column categories, switching to inline panels on tablet/phone. It was not entirely preset-driven or zero-custom-code.
+The September 2026 example used native Section, Row, Column, Group, Text, Image and Dropdown content with one Code module for scoped CSS and JavaScript. One compact category and two two-column categories switched to inline panels on tablet and phone.
 
-The review records desktop 1314px, tablet 820px and phone 390px checks, Enter, Tab, Escape/focus return, outside and sibling closing, and the measured chevron repair. It later records a separately authorized production header rollout; the marketing header is **not** still untouched. That chronology does not resolve the separate earlier mobile-helper issue's production gate by assumption. This guidance update performs no site writes and creates **no fresh staging example from the recipe**. Space was not explicitly recorded for this new composition, nor was exhaustive VB setting-edit or screen-reader testing. The older nested-dropdown proof and the separate mobile helper's bounded no-op-save/Enter/Space evidence must not be relabeled as certification of this megamenu or future adaptations.
+Checks covered desktop at 1314px, tablet at 820px and phone at 390px, including Enter, Tab, Escape, focus return, closing adjacent panels and chevron positioning. Space-key behavior, exhaustive Visual Builder edits and screen-reader use were not verified for this composition. Check these on the header where you use it.
 
 ## Runtime Caveats
 
