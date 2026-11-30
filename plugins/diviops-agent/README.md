@@ -8,7 +8,11 @@ Divi is a registered trademark of Elegant Themes, Inc. DiviOps Agent is not affi
 
 > For external MCP clients, configure the [DiviOps MCP Server](../../../diviops-server/). The saved Slot preview inside the Divi Builder uses this plugin directly.
 
-## 1.5.52 release note
+## 1.5.53 release note
+
+DiviOps Agent reports whether FluentCart is active on the site or across its WordPress network, along with the version when available. Pair with DiviOps MCP Server 1.5.81 to see this in `diviops_meta_info` on Free sites.
+
+## 1.5.52 historical release note
 
 For canvas content replacement, the Agent can compare the reviewed checksum with fresh saved content on dry run and apply. A stale or unreadable record stops the request before it writes. Permissions and calls that omit the checksum retain their existing behavior. A concurrent edit can still occur between comparison and save. Pair with DiviOps MCP Server 1.5.78.
 

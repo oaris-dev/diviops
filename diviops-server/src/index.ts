@@ -314,13 +314,17 @@ function buildPluginVersionSummary() {
     return {
       diviops_agent: { active: false, version: null },
       diviops_agent_pro: { active: false, version: null },
-      fluent_cart: { active: false, version: null },
+      fluent_cart: { active: false, version: null, activation_known: false },
       fluent_cart_pro: { active: false, version: null },
     };
   }
 
   const plugins = handshakeState.plugins;
   const fluentCartTarget = handshakeState.availableTargets.fluentcart;
+  const fluentCart = plugins.fluent_cart ?? {
+    active: fluentCartTarget?.present,
+    version: fluentCartTarget?.version ?? null,
+  };
 
   return {
     diviops_agent: {
@@ -331,9 +335,11 @@ function buildPluginVersionSummary() {
       active: handshakeState.proActive,
       version: handshakeState.proVersion ?? null,
     },
-    fluent_cart: plugins.fluent_cart ?? {
-      active: fluentCartTarget?.present === true,
-      version: fluentCartTarget?.version ?? null,
+    fluent_cart: {
+      ...fluentCart,
+      active: fluentCart.active === true,
+      // Older Agents may supply neither record. Keep the legacy boolean for readers.
+      activation_known: typeof fluentCart.active === "boolean",
     },
     fluent_cart_pro: plugins.fluent_cart_pro ?? {
       active: false,

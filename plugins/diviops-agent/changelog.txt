@@ -9,6 +9,10 @@ Policy:
 - Keep entries customer-facing. Avoid internal issue numbers unless they are needed to explain a user-visible change.
 - Do not include secrets, credentials, customer data, or environment-specific URLs.
 
+## 1.5.53
+
+DiviOps Agent reports whether FluentCart is active on the site or across its WordPress network, along with the version when available. Pair with DiviOps MCP Server 1.5.81 to see this in `diviops_meta_info` on Free sites.
+
 ## 1.5.52
 
 For canvas content replacement, the Agent can compare the reviewed checksum with fresh saved content on dry run and apply. A stale or unreadable record stops the request before it writes. Permissions and calls that omit the checksum retain their existing behavior. A concurrent edit can still occur between comparison and save. Pair with DiviOps MCP Server 1.5.78.

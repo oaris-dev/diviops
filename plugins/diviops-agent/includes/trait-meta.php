@@ -1789,9 +1789,17 @@ trait DiviOps_Agent_Meta {
 		if ( isset( $response['active_modules'] ) && is_array( $response['active_modules'] ) ) {
 			$response['active_modules'] = (object) $response['active_modules'];
 		}
-		if ( isset( $response['plugins'] ) && is_array( $response['plugins'] ) ) {
-			$response['plugins'] = (object) $response['plugins'];
+		$plugins = (array) ( $response['plugins'] ?? [] );
+		if ( ! isset( $plugins['fluent_cart'] ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+			$file = defined( 'FLUENTCART_PLUGIN_FILE_PATH' ) ? plugin_basename( FLUENTCART_PLUGIN_FILE_PATH ) : 'fluent-cart/fluent-cart.php';
+			$active = is_plugin_active( $file );
+			$plugins['fluent_cart'] = [
+				'active'  => $active,
+				'version' => $active && defined( 'FLUENTCART_VERSION' ) ? FLUENTCART_VERSION : null,
+			];
 		}
+		$response['plugins'] = (object) $plugins;
 
 		return rest_ensure_response( $response );
 	}
