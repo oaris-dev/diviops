@@ -699,6 +699,29 @@ trait DiviOps_Agent_ThemeBuilder {
 	}
 
 	private static function cross_env_sanitize_markup_for_export( string $markup ): string {
+		// Decode only block-attribute JSON. HTML and other raw text retain the path/URL guards.
+		$parts = preg_split( '/(<!--|-->)/', $markup, -1, PREG_SPLIT_DELIM_CAPTURE );
+		foreach ( $parts as $index => &$part ) {
+			if ( '<!--' !== ( $parts[ $index - 1 ] ?? '' ) || '-->' !== ( $parts[ $index + 1 ] ?? '' ) || ! preg_match( '/\A(\s+wp:[A-Za-z0-9_\/-]+\s+)(\{.*\})(\s*\/?)\z/s', $part, $block ) || ! is_array( json_decode( $block[2], true ) ) ) {
+				$part = self::cross_env_redact_export_text( $part );
+				continue;
+			}
+			// Serialized CSS content:\u0022 is not a Windows path. Preserve serialization
+			// byte-for-byte unless redaction actually changes a decoded string value.
+			$part = $block[1] . preg_replace_callback(
+				'/"(?:[^"\\\\]++|\\\\.)*+"/s',
+				static function ( $match ) {
+					$value = json_decode( $match[0], true );
+					$clean = self::cross_env_redact_export_text( $value );
+					return $clean === $value ? $match[0] : json_encode( $clean, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+				},
+				$block[2]
+			) . $block[3];
+		}
+		return implode( '', $parts );
+	}
+
+	private static function cross_env_redact_export_text( string $markup ): string {
 		$markup = (string) preg_replace_callback(
 			'#https?://[^\s"\'<>\\\\)]+#i',
 			static function ( $matches ) {

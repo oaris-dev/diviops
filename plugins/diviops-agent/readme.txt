@@ -3,7 +3,7 @@ Contributors: diviops
 Tags: divi, mcp, ai, rest-api, site-builder
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 1.5.53
+Stable tag: 1.5.54
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -109,6 +109,11 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 2. An agent-authored page open in the Divi 5 Visual Builder, with the native Heading module content controls available for continued editing. Divi is a separate required product.
 
 == Changelog ==
+
+= 1.5.54 =
+
+* Preserves serialized CSS and Code strings during cross-site layout export while continuing to redact sensitive paths and URL credentials.
+* If you transferred a header or footer with an earlier version and its CSS uses `content:""`, transfer it again with the fixed build.
 
 = 1.5.53 =
 
@@ -377,6 +382,10 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 * Keeps `Stable tag` aligned with the plugin header version.
 
 == Upgrade Notice ==
+
+= 1.5.54 =
+
+Install on the source site before exporting layouts with CSS or Code. Pair with Agent Pro 1.0.21-beta on the destination for rendering-page cache invalidation.
 
 = 1.5.53 =
 

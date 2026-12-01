@@ -8,6 +8,12 @@ Divi is a registered trademark of Elegant Themes, Inc. DiviOps Agent is not affi
 
 > For external MCP clients, configure the [DiviOps MCP Server](../../../diviops-server/). The saved Slot preview inside the Divi Builder uses this plugin directly.
 
+## 1.5.54 candidate note
+
+Cross-site layout export preserves serialized CSS and Code strings, including quoted CSS content and escaped newlines. Sensitive filesystem paths and URL credentials remain redacted.
+
+If you transferred a header or footer with an earlier version and its CSS uses `content:""`, transfer it again with the fixed build.
+
 ## 1.5.53 release note
 
 DiviOps Agent reports whether FluentCart is active on the site or across its WordPress network, along with the version when available. Pair with DiviOps MCP Server 1.5.81 to see this in `diviops_meta_info` on Free sites.

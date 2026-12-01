@@ -9,6 +9,12 @@ Policy:
 - Keep entries customer-facing. Avoid internal issue numbers unless they are needed to explain a user-visible change.
 - Do not include secrets, credentials, customer data, or environment-specific URLs.
 
+## 1.5.54
+
+Preserves serialized CSS and Code strings during cross-site layout export while continuing to redact sensitive paths and URL credentials.
+
+If you transferred a header or footer with an earlier version and its CSS uses `content:""`, transfer it again with the fixed build.
+
 ## 1.5.53
 
 DiviOps Agent reports whether FluentCart is active on the site or across its WordPress network, along with the version when available. Pair with DiviOps MCP Server 1.5.81 to see this in `diviops_meta_info` on Free sites.
