@@ -1274,21 +1274,41 @@ trait DiviOps_Agent_Core {
 	 * Invalidate Divi's static CSS cache for a post so style changes render immediately.
 	 */
 	private static function invalidate_divi_cache( $post_id ) {
-		// Delete Divi's static CSS files for this post.
-		$cache_dir = WP_CONTENT_DIR . '/et-cache/' . intval( $post_id );
-		if ( is_dir( $cache_dir ) ) {
-			$files = glob( $cache_dir . '/*' );
-			if ( is_array( $files ) ) {
-				foreach ( $files as $file ) {
-					if ( is_file( $file ) ) {
-						if ( function_exists( 'wp_delete_file' ) ) {
-							wp_delete_file( $file );
-						} else {
-							// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Minimal standalone/bootstrap fallback when WordPress file helpers are unavailable.
-							@unlink( $file );
+		if ( ! is_int( $post_id ) || $post_id <= 0 ) {
+			return;
+		}
+
+		$cache_root = self::resolve_et_cache_root();
+		$root       = '' === $cache_root ? false : realpath( $cache_root );
+		$dir        = $root . DIRECTORY_SEPARATOR . $post_id;
+		if ( false !== $root && realpath( $dir ) === $dir && is_dir( $dir ) ) {
+			try {
+				foreach ( self::et_cache_walk_files( $dir ) as $file ) {
+					// Keep the direct dotfiles that the previous glob skipped.
+					if ( dirname( $file ) === $dir && '.' === basename( $file )[0] ) {
+						continue;
+					}
+					// Honor the WordPress deletion filter, without letting it redirect a bounded sweep.
+					if ( function_exists( 'apply_filters' ) && $file !== apply_filters( 'wp_delete_file', $file ) ) {
+						continue;
+					}
+					clearstatcache( true );
+					if ( realpath( $file ) === $file ) {
+						@unlink( $file ); // The filtered path must still be the original regular file.
+					}
+				}
+				// Divi uses mkdir on <slug>~ as a lock. An empty leftover still blocks the next write.
+				foreach ( new DirectoryIterator( $dir ) as $entry ) {
+					if ( '~' === substr( $entry->getFilename(), -1 ) && $entry->isDir() ) {
+						$path = $entry->getPathname();
+						clearstatcache( true );
+						if ( realpath( $path ) === $path ) {
+							@rmdir( $path ); // Only succeeds for an empty directory.
 						}
 					}
 				}
+			} catch ( UnexpectedValueException $e ) {
+				// Missing or unreadable cache directories must not interrupt the WordPress cleanup below.
 			}
 		}
 

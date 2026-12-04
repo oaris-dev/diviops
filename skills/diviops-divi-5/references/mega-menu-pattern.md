@@ -130,6 +130,16 @@ Section (position: absolute, z-index: 10)
 
 ### Dropdown Settings
 
+Set each panel’s surface color in the Dropdown’s native Background setting
+(`module.decoration.background.desktop.value.color`). Prefer an existing global
+color so the panel follows the site palette. Use helper CSS only for positioning,
+visibility and interaction.
+
+In the Visual Builder, Divi’s `.et-db #et-boc .et-l .et_pb_dropdown` selector
+has specificity `(1,3,0)` and outranks a typical header ID plus panel class
+(`(1,1,0)`). A panel colored only by helper CSS can therefore appear black in
+the Builder even when it looks correct on the frontend.
+
 | Setting | Values | Purpose |
 |---------|--------|---------|
 | `position` | `floating`, `inline` | Floating = absolute overlay, inline = pushes content |
@@ -296,6 +306,7 @@ Run site checks only with target-owner authorization; record unperformed checks 
 - [ ] Validate assembled native blocks, then use the authorized backup/checksum-protected write and saved-state readback. Check labels, trigger/panel ID uniqueness and exact pairing. Structural success does not establish visual or keyboard correctness.
 - [ ] At desktop and 820px/390px (plus the target's breakpoint boundaries), open each panel: viewport containment, no horizontal overflow, correct floating/inline behavior, usable scroll area, all images loaded, transformed chevrons and visible focus unclipped. Test resize with a panel open.
 - [ ] Test pointer/tap, **Enter and Space separately**, Tab to links, ordinary link navigation, Escape from both trigger and link, and sensible focus return. Check actual visibility plus `aria-expanded` in both directions after outside click, sibling opening and repeated activation. Check closed content is not keyboard-reachable.
+- [ ] Open each panel and compare its computed `background-color` in the Builder frame and on the frontend with the intended surface color.
 - [ ] In an authorized VB session, confirm panel reachability/normal-flow editing, edit representative native settings and save/reopen/read back. Keep frontend-only drawer CSS out of Builder mode or supply scoped edit-surface overrides; a no-op save is not exhaustive setting-edit proof.
 - [ ] Remove preview-only global-header hiding, post-wrapper stacking and context-height rules before any authorized shared-header integration. Recheck the actual header with its existing helpers; never deploy the isolated preview stylesheet verbatim.
 - [ ] Record exact target/runtime, tested viewports/actions, custom CSS/JS, saved-state evidence and remaining gaps. Do not claim zero custom code, automatic navigation generation or full accessibility certification.

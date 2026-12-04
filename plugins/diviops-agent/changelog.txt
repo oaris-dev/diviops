@@ -9,6 +9,11 @@ Policy:
 - Keep entries customer-facing. Avoid internal issue numbers unless they are needed to explain a user-visible change.
 - Do not include secrets, credentials, customer data, or environment-specific URLs.
 
+## 1.5.55
+
+- Editing a post now clears its generated Divi CSS from the cache directory configured for that site.
+- If a page uses a global color for its content area or section background, normal deletion stops and identifies the page and setting.
+
 ## 1.5.54
 
 Preserves serialized CSS and Code strings during cross-site layout export while continuing to redact sensitive paths and URL credentials.

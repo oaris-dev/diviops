@@ -90,6 +90,53 @@ trait DiviOps_Agent_Variable {
 	}
 
 	/**
+	 * Stream stored background references separately from the capped block walk.
+	 * Both delete's existence probe and its location report need the same owners.
+	 */
+	private static function page_background_references( $wanted_id = null ) {
+		global $wpdb;
+		$keys = array_values( self::page_settings_keys() );
+		$key_slots = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
+		$type_slots = implode( ',', array_fill( 0, count( self::SCANNABLE_POST_TYPES ), '%s' ) );
+		// JSON can represent an ASCII ID with Unicode escapes. Include those candidates
+		// in the quick probe and compare the decoded ID before reporting a reference.
+		$id_filter = null === $wanted_id ? '' : ' AND (m.meta_value LIKE %s OR INSTR(m.meta_value, %s) > 0)';
+		$id_args = null === $wanted_id ? [] : [ '%' . $wpdb->esc_like( $wanted_id ) . '%', '\u' ];
+		$after = 0;
+		do {
+			$sql = $wpdb->prepare(
+				"SELECT m.meta_id, m.post_id, m.meta_key, m.meta_value
+				 FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id
+				 WHERE m.meta_key IN ($key_slots) AND p.post_type IN ($type_slots)
+				   AND p.post_status IN ('publish','draft','private') AND m.meta_id > %d
+				   AND (m.meta_value LIKE %s OR m.meta_value LIKE %s) $id_filter
+				 ORDER BY m.meta_id LIMIT 250",
+				array_merge( $keys, self::SCANNABLE_POST_TYPES, [ $after, 'gcid-%', '$variable(%)$' ], $id_args )
+			);
+			$rows = $wpdb->get_results( $sql );
+			if ( $wpdb->last_error ) {
+				throw new RuntimeException( 'Could not check Divi page background references.' );
+			}
+			foreach ( $rows as $row ) {
+				$after = (int) $row->meta_id;
+				$value = $row->meta_value;
+				if ( preg_match( '/^gcid-[A-Za-z0-9_-]+$/D', $value ) ) {
+					$id = $value;
+				} elseif ( 0 === strpos( $value, '$variable(' ) && ')$' === substr( $value, -2 ) ) {
+					$token = json_decode( substr( $value, 10, -2 ), true );
+					$id = $token['value']['name'] ?? null;
+					if ( ! is_string( $id ) || ! preg_match( '/^g[vc]id-[A-Za-z0-9_-]+$/D', $id ) ) {
+						continue;
+					}
+				} else {
+					continue;
+				}
+				yield $id => [ 'type' => 'post_meta', 'post_id' => (int) $row->post_id, 'meta_key' => $row->meta_key ];
+			}
+		} while ( 250 === count( $rows ) );
+	}
+
+	/**
 	 * Collect every variable reference across all content surfaces.
 	 *
 	 * Scanned surfaces:
@@ -101,6 +148,7 @@ trait DiviOps_Agent_Variable {
 	 *   block markup itself — they're intentionally excluded from scanning
 	 * - Divi Library items (et_pb_layout) — saved module/row/section markup
 	 * - Canvas pages (et_pb_canvas)
+	 * - The two page background settings on the same post types and statuses.
 	 * - Preset registry (et_divi_builder_global_presets_d5) — a preset's attrs /
 	 *   styleAttrs / renderAttrs / groupPresets chain may all embed $variable()$
 	 *   tokens when the preset was saved against a variable-bound control
@@ -158,6 +206,11 @@ trait DiviOps_Agent_Variable {
 			}
 		}
 
+		foreach ( self::page_background_references() as $id => $location ) {
+			$all_ids[ $id ] = ( $all_ids[ $id ] ?? 0 ) + 1;
+			$locations[ $id ][] = $location;
+		}
+
 		// Preset registry.
 		$d5 = self::get_d5_presets();
 		foreach ( [ 'module', 'group' ] as $bucket ) {
@@ -198,7 +251,7 @@ trait DiviOps_Agent_Variable {
 	 * scannable post types + post_status and limited to 1 row — note
 	 * `post_content` is not indexed in the stock WordPress schema, so the
 	 * query still scans the matching rows, but the scope + LIMIT keep it
-	 * cheap), plus a substring check on the preset registry option.
+	 * cheap), plus the preset registry and the two named page background settings.
 	 *
 	 * Used by variable_delete to short-circuit the happy path: if nothing
 	 * anywhere references the id, skip the expensive collect_variable_refs()
@@ -254,6 +307,14 @@ trait DiviOps_Agent_Variable {
 		$raw = self::read_canonical_d5_preset_registry( '' );
 		if ( self::value_contains_substring( $raw, $id ) ) {
 			return true;
+		}
+
+		if ( 0 === strpos( $id, 'gcid-' ) || 0 === strpos( $id, 'gvid-' ) ) {
+			foreach ( self::page_background_references( $id ) as $reference => $location ) {
+				if ( $id === $reference ) {
+					return true;
+				}
+			}
 		}
 
 		return false;
@@ -2050,7 +2111,7 @@ trait DiviOps_Agent_Variable {
 				'post_statuses'     => [ 'publish', 'draft', 'private' ],
 				'post_limit'        => self::VARIABLES_SCAN_MAX_POSTS,
 				'truncated'         => $refs['scan_truncated'],
-				'content'           => 'Parsed block attributes and module/group preset payloads; recognized $variable()$ name references only.',
+				'content'           => 'Parsed block attributes, module/group preset payloads and the two page background settings. Background settings also recognize exact bare gcid values; the post limit applies to block content.',
 				'limitations'       => 'Not an exhaustive site scan: excludes arbitrary metadata/CSS, other post types/statuses and unrecognized token forms. Zero known references does not establish that deletion is safe. ID compatibility does not verify frontend rendering.',
 			],
 			'orphan_count'            => count( $orphans ),

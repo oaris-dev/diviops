@@ -60,7 +60,7 @@ export function planMenus(source: MenuSource & { markup: string }, target: MenuT
         ![origin, matches[0]].every(menu => Number.isSafeInteger(menu.id) && menu.id > 0 &&
           typeof menu.name === "string" && typeof menu.slug === "string" && /^[a-f0-9]{64}$/.test(menu.digest))) {
       blockers.push({ code: "menu_mapping_unverified", message:
-        `Cannot resolve ${ref.module} menu ${ref.selection ?? "(unsupported selection)"}. Inspect current menu names on both sites or provide an explicit destination for this source ID.` });
+        `Cannot resolve ${ref.module} menu ${ref.selection ?? "(unsupported selection)"}. Inspect current menu names on both sites or provide an explicit destination for this source ID. For an explicit menu ID, collect target context again with source_menu_names from the source export's menus. If the name is missing or has zero or multiple destination matches, verify the source menu and export again with explicit menu_targets. Pass those destination IDs as target_menu_ids when collecting target context. If the source selection is unsupported, stop and inspect the selector.` });
       continue;
     }
     mappings.push({ module: ref.module, source: origin, target: matches[0], match: chosen === undefined ? "unique_name" : "operator" });

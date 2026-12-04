@@ -3,7 +3,7 @@ Contributors: diviops
 Tags: divi, mcp, ai, rest-api, site-builder
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 1.5.54
+Stable tag: 1.5.55
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -109,6 +109,11 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 2. An agent-authored page open in the Divi 5 Visual Builder, with the native Heading module content controls available for continued editing. Divi is a separate required product.
 
 == Changelog ==
+
+= 1.5.55 =
+
+* Editing a post now clears its generated Divi CSS from the cache directory configured for that site.
+* If a page uses a global color for its content area or section background, normal deletion stops and identifies the page and setting.
 
 = 1.5.54 =
 
@@ -382,6 +387,10 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 * Keeps `Stable tag` aligned with the plugin header version.
 
 == Upgrade Notice ==
+
+= 1.5.55 =
+
+Update for post-specific Divi cache cleanup and protection for global colors used in page backgrounds.
 
 = 1.5.54 =
 

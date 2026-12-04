@@ -8,7 +8,12 @@ Divi is a registered trademark of Elegant Themes, Inc. DiviOps Agent is not affi
 
 > For external MCP clients, configure the [DiviOps MCP Server](../../../diviops-server/). The saved Slot preview inside the Divi Builder uses this plugin directly.
 
-## 1.5.54 candidate note
+## 1.5.55 release note
+
+- Editing a post now clears its generated Divi CSS from the cache directory configured for that site.
+- If a page uses a global color for its content area or section background, normal deletion stops and identifies the page and setting.
+
+## 1.5.54 release note
 
 Cross-site layout export preserves serialized CSS and Code strings, including quoted CSS content and escaped newlines. Sensitive filesystem paths and URL credentials remain redacted.
 

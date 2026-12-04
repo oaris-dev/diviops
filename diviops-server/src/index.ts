@@ -3397,7 +3397,7 @@ function registerCrossEnvEvidenceTools(): void {
           .describe(
             `Destination kind. Existing ${layoutLabel} layout evidence is supported.${staffNote}`,
           ),
-        source_menu_names: z.array(z.string()).optional().describe("Menu names from the source export; inventories all matching destination menus."),
+        source_menu_names: z.array(z.string()).optional().describe("Required when a source header or footer selects an explicit menu. Pass the names from the source export's menus to inventory all matching destination menus. An absent menu ID or empty desktop value uses the destination's primary menu location."),
         target_menu_ids: z.array(z.number().int().positive()).optional().describe("Explicit destination IDs from the source export menu_targets."),
         source_asset_hints: z
           .array(z.string())

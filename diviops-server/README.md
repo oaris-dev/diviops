@@ -520,6 +520,10 @@ Common quick fixes — full reference in [troubleshooting.md](../docs/troublesho
 - For plugin and skill updates shipped alongside the server, see the [public distribution releases](https://github.com/oaris-dev/diviops/releases).
 - The [archive through MCP 1.5.77](https://github.com/oaris-dev/diviops/blob/v1.5.95/diviops-server/README.md#mcp-1577-release-note) preserves the original version notes and their qualification limits. The 1.5.67 note refers to the [WP-CLI command tiers](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#wp-cli-security).
 
+### MCP 1.5.82 release note
+
+Cross-site header and footer transfer guidance now tells you how to supply menu names from the source site and choose a destination menu when a match is unclear.
+
 ### MCP 1.5.81 release note
 
 Pair with DiviOps Agent 1.5.53 to check FluentCart activation on Free sites with `diviops_meta_info`. In `plugins.fluent_cart`, read `activation_known` before interpreting `active`. When `activation_known` is false, the server could not confirm activation.
