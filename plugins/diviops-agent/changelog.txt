@@ -9,6 +9,11 @@ Policy:
 - Keep entries customer-facing. Avoid internal issue numbers unless they are needed to explain a user-visible change.
 - Do not include secrets, credentials, customer data, or environment-specific URLs.
 
+## 1.5.56
+
+- DiviOps now blocks a normal delete when a Divi 5.20 mode still uses the color or variable. The conflict identifies the variable and mode that use it.
+- Editing an existing variable keeps its position and archived status. On Divi 5.20, changing its base value also updates its default mode and leaves other modes in place.
+
 ## 1.5.55
 
 - Editing a post now clears its generated Divi CSS from the cache directory configured for that site.

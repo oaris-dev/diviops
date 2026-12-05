@@ -611,6 +611,8 @@ trait DiviOps_Agent_GlobalFont {
 			return self::font_build_error_to_envelope( $record, $id );
 		}
 
+		$record = array_replace( $existing, array_intersect_key( $record, $input ), [ 'lastUpdated' => $record['lastUpdated'] ] );
+
 		if ( (bool) $request->get_param( 'dry_run' ) ) {
 			return self::dry_run_response(
 				sprintf( "Would update global font '%s'.", $id ),

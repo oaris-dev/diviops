@@ -187,6 +187,11 @@ trait DiviOps_Agent_GlobalColor {
 		// stays in lockstep with `variable_list`.
 		$customizer = self::customizer_color_entries();
 
+		$context = self::variable_mode_context();
+		$color_context = [];
+		foreach ( array_keys( $colors + $customizer ) as $id ) {
+			$color_context[ $id ] = self::variable_list_context( $context, 'colors', $id );
+		}
 		$response = self::envelope_success( [
 			'colors'     => (object) $colors,
 			'customizer' => (object) $customizer,
@@ -195,6 +200,7 @@ trait DiviOps_Agent_GlobalColor {
 		$meta          = [
 			'source_path'  => $source_path,
 			'probed_paths' => $probed_paths,
+			'value_context' => (object) $color_context,
 		];
 		if ( ! empty( $customizer ) ) {
 			$meta['customizer_source'] = 'et_divi.{accent_color, header_color, font_color, link_color, ...}';
@@ -453,6 +459,7 @@ trait DiviOps_Agent_GlobalColor {
 		// This makes single-field updates (e.g. only `color`) safe — the
 		// caller doesn't have to re-supply label/folder/status to keep them.
 		// New colors (no id, or unknown id) seed defaults from scratch.
+		$values = [];
 		$added = 0;
 		foreach ( $new_colors as $idx => $c ) {
 			if ( ! is_array( $c ) ) {
@@ -541,36 +548,32 @@ trait DiviOps_Agent_GlobalColor {
 				);
 			}
 
-			$label = array_key_exists( 'label', $c )
-				? sanitize_text_field( $c['label'] )
-				: ( $existing['label'] ?? '' );
-
-			$folder = array_key_exists( 'folder', $c )
-				? sanitize_text_field( $c['folder'] )
-				: ( $existing['folder'] ?? '' );
-
-			$status_raw = $c['status'] ?? ( $existing['status'] ?? 'active' );
-			$status     = in_array( $status_raw, [ 'active', 'archived' ], true ) ? $status_raw : 'active';
-
-			// Preserve usedInPosts on update — Divi tracks where each color is
-			// referenced; our writer should never clobber that index. Read from
-			// existing entry if present, else seed empty.
-			$used_in_posts = isset( $existing['usedInPosts'] ) && is_array( $existing['usedInPosts'] )
-				? $existing['usedInPosts']
-				: [];
-
-			$color_map[ $id ] = [
-				'color'       => $color,
-				'folder'      => $folder,
-				'label'       => $label,
-				'lastUpdated' => gmdate( 'Y-m-d\TH:i:s.000\Z' ),
-				'status'      => $status,
-				'usedInPosts' => $used_in_posts,
-			];
+			$row = $existing ?: [ 'folder' => '', 'label' => '', 'status' => 'active', 'usedInPosts' => [] ];
+			foreach ( [ 'label', 'folder' ] as $key ) {
+				if ( array_key_exists( $key, $c ) ) {
+					$row[ $key ] = sanitize_text_field( $c[ $key ] );
+				}
+			}
+			if ( isset( $c['status'] ) ) {
+				$row['status'] = in_array( $c['status'], [ 'active', 'archived' ], true ) ? $c['status'] : 'active';
+			}
+			if ( isset( $c['color'] ) || ! array_key_exists( $id, $values ) ) {
+				$values[ $id ] = isset( $c['color'] ) ? $color : null;
+			}
+			$row['color'] = $color;
+			$row['lastUpdated'] = gmdate( 'Y-m-d\TH:i:s.000\Z' );
+			$color_map[ $id ] = $row;
 			$added++;
 		}
 
-		if ( (bool) $request->get_param( 'dry_run' ) ) {
+		$after = $global_data;
+		$after['global_colors'] = $color_map;
+		$dry_run = (bool) $request->get_param( 'dry_run' );
+		$error = self::save_variable_edit( 'colors', $global_data, $after, $values, $dry_run, 'replace' === $mode );
+		if ( $error ) {
+			return $error;
+		}
+		if ( $dry_run ) {
 			$changes = [];
 			foreach ( $new_colors as $idx => $c ) {
 				if ( ! is_array( $c ) ) {
@@ -598,10 +601,8 @@ trait DiviOps_Agent_GlobalColor {
 			);
 		}
 
-		// Save back.
-		$global_data['global_colors'] = $color_map;
-		et_update_option( 'et_global_data', $global_data );
-
+		$saved = maybe_unserialize( et_get_option( 'et_global_data' ) );
+		$color_map = $saved['global_colors'] ?? [];
 		return self::attach_meta(
 			self::envelope_success( [
 				'count'   => count( $color_map ),

@@ -8,6 +8,11 @@ Divi is a registered trademark of Elegant Themes, Inc. DiviOps Agent is not affi
 
 > For external MCP clients, configure the [DiviOps MCP Server](../../../diviops-server/). The saved Slot preview inside the Divi Builder uses this plugin directly.
 
+## 1.5.56 release note
+
+- DiviOps now blocks a normal delete when a Divi 5.20 mode still uses the color or variable. The conflict identifies the variable and mode that use it.
+- Editing an existing variable keeps its position and archived status. On Divi 5.20, changing its base value also updates its default mode and leaves other modes in place.
+
 ## 1.5.55 release note
 
 - Editing a post now clears its generated Divi CSS from the cache directory configured for that site.

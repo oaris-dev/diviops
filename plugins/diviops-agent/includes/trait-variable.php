@@ -136,6 +136,217 @@ trait DiviOps_Agent_Variable {
 		} while ( 250 === count( $rows ) );
 	}
 
+	private static function variable_create_preview( $existing, $type, $id, $label, $value ) {
+		$verb = $existing ? 'update' : 'create';
+		return self::dry_run_response(
+			"Would {$verb} {$type} variable '{$label}' (id: {$id}, value: {$value}).",
+			[ [ 'kind' => 'variable.' . $verb, 'target' => "variable/{$type}/{$id}", 'after' => compact( 'id', 'type', 'label', 'value' ) ] ],
+			[],
+			[ 'updated_existing' => $existing ]
+		);
+	}
+
+	/** Read once per list, indexing group membership independently of authored overrides. */
+	private static function variable_mode_context() {
+		$configuration = \ET\Builder\Packages\GlobalData\VariableConfiguration::class;
+		$index = [];
+		if ( class_exists( $configuration ) ) {
+			foreach ( $configuration::get() as $type => $catalog ) {
+				foreach ( $catalog['groups'] ?? [] as $group ) {
+					foreach ( $group['variableIds'] as $id ) {
+						$index[ $type ][ $id ]['group'] = $group['id'];
+					}
+				}
+				foreach ( $catalog['modes'] ?? [] as $mode ) {
+					foreach ( $mode['definitions'] as $id => $value ) {
+						$index[ $type ][ $id ]['has_modes'] = true;
+					}
+				}
+			}
+		}
+		return $index;
+	}
+
+	private static function variable_list_context( $index, $type, $id ) {
+		return ( $index[ $type ][ $id ] ?? [] ) + [ 'value_kind' => 'base', 'group' => null, 'has_modes' => false ];
+	}
+
+	private static function variable_edit_refusal( $reason ) {
+		return self::envelope_error( 'variable.mode_edit_unverified', $reason, 'Reload the Variable Manager and review the base value and default mode before retrying.', 409 );
+	}
+
+	/** Submit one snapshot and one proposed catalog, including every fluid overwrite. */
+	private static function save_variable_edit( $type, $before, $after, $values, $dry_run, $replace = false ) {
+		$configuration = \ET\Builder\Packages\GlobalData\VariableConfiguration::class;
+		$native = \ET\Builder\Packages\GlobalData\GlobalData::class;
+		if ( ! class_exists( $configuration ) ) {
+			return self::save_base_registry( $type, $after, $dry_run );
+		}
+		if ( ! method_exists( $native, 'set_global_variables' ) ) {
+			return self::variable_edit_refusal( 'The native mode-aware writer is unavailable.' );
+		}
+		$parameters = ( new \ReflectionMethod( $native, 'set_global_variables' ) )->getNumberOfParameters();
+		if ( $parameters < 4 || ( $dry_run && 'colors' !== $type && $parameters < 5 ) ) {
+			return self::variable_edit_refusal( 'The native writer cannot verify this variable edit.' );
+		}
+		// Divi returns null both for success and for denied Variable Manager access.
+		if ( ! current_user_can( 'edit_theme_options' ) || ! et_pb_is_allowed( 'variables_manager' ) ) {
+			return self::envelope_error( 'forbidden', 'Editing variables requires Variable Manager access.', null, 403 );
+		}
+		$expected = $configuration::get();
+		$next = $expected;
+		$modes = $expected[ $type ]['modes'] ?? [];
+		$managed_edits = [];
+		if ( $modes ) {
+			$default = $expected[ $type ]['defaultModeId'] ?? '';
+			$default_indexes = array_keys( array_column( $modes, 'id' ), $default, true );
+			if ( count( $default_indexes ) !== 1 || empty( $modes[ $default_indexes[0] ]['enabled'] ) ) {
+				return self::variable_edit_refusal( 'The canonical default mode is missing, ambiguous or disabled.' );
+			}
+			foreach ( $modes as $mode ) {
+				$managed_edits += array_intersect_key( $values, (array) $mode['definitions'] );
+			}
+			// A null color represents a metadata-only edit.
+			$managed_edits = array_filter( $managed_edits, static fn( $value ) => null !== $value );
+			$index = $default_indexes[0];
+			$definitions = array_replace( (array) $modes[ $index ]['definitions'], $managed_edits );
+			// Replace the object. Mutating it would also change the expected snapshot.
+			$next[ $type ]['modes'][ $index ]['definitions'] = (object) $definitions;
+			$normalized = $configuration::sanitize( $next );
+			$normalized_defaults = (array) $normalized[ $type ]['modes'][ $index ]['definitions'];
+			foreach ( $managed_edits as $id => $value ) {
+				if ( ! array_key_exists( $id, $normalized_defaults ) ) {
+					return self::variable_edit_refusal( 'Divi cannot store the requested default mode definition.' );
+				}
+			}
+		}
+		if ( 'colors' === $type ) {
+			return self::save_native_palette_edit( $before, $after, $values, $modes, $managed_edits, $next, $replace, $dry_run );
+		}
+		// Divi silently drops some input records (for example a label of "0").
+		// Verify that every requested ID survives before submitting the batch.
+		$targets = array_intersect_key( $after[ $type ], $values );
+		$normalized = $native::sanitize_global_variables_data( [ $type => $targets ] );
+		foreach ( $targets as $id => $row ) {
+			if ( $dry_run && 'gvid-<auto>' === $id ) {
+				continue;
+			}
+			if ( ! isset( $normalized[ $type ][ $id ] ) ) {
+				return self::variable_edit_refusal( 'Divi cannot store a requested variable record.' );
+			}
+		}
+		$error = $dry_run
+			? $native::set_global_variables( $after, $before, $next, $expected, true )
+			: $native::set_global_variables( $after, $before, $next, $expected );
+		// Preserve the native global_variables_stale code, message and HTTP 409.
+		return is_wp_error( $error ) ? self::envelope_from_wp_error( $error ) : null;
+	}
+
+	/** Divi edits an existing color value singly; palette metadata and additions use its batch writer. */
+	private static function save_native_palette_edit( $before, $after, $values, $modes, $managed_edits, $next, $replace, $dry_run ) {
+		$native = \ET\Builder\Packages\GlobalData\GlobalData::class;
+		$rows = $after['global_colors'];
+		$touched = array_intersect_key( $rows, $values );
+		$id = array_key_first( $touched );
+		$single_edit = count( $touched ) === 1 && isset( $values[ $id ], $before['global_colors'][ $id ] );
+		if ( array_intersect( array_keys( $touched ), self::customizer_locked_color_ids() ) ) {
+			return self::envelope_error( 'variable.customizer_default_immutable', 'Edit the default color through the WordPress Customizer.', null, 403 );
+		}
+		if ( $replace && $modes ) {
+			return self::variable_edit_refusal( 'Cannot replace the whole palette while color modes exist.' );
+		}
+		if ( $managed_edits && ! $single_edit ) {
+			return self::variable_edit_refusal( 'Submit mode-managed color value edits individually.' );
+		}
+		if ( $managed_edits ) {
+			$error = \ET\Builder\Packages\GlobalData\VariableConfiguration::validate( [ 'colors' => $next['colors'] ], [] );
+			if ( is_wp_error( $error ) ) {
+				return self::envelope_from_wp_error( $error );
+			}
+		}
+		// Match the native controller, which passes sanitized rows into both writers.
+		$sanitized = $native::sanitize_global_colors_data( $touched );
+		if ( array_diff_key( $touched, $sanitized ) && ! ( $dry_run && 'gcid-<auto>' === $id && count( $touched ) === 1 ) ) {
+			return self::variable_edit_refusal( 'Divi cannot store a requested palette record.' );
+		}
+		if ( $dry_run ) {
+			return null;
+		}
+		if ( $replace ) {
+			$native::set_global_colors( $rows );
+		} else {
+			$result = $single_edit
+				? $native::update_global_color( $id, $sanitized[ $id ] )
+				: $native::update_legacy_palette( $sanitized );
+			if ( is_wp_error( $result ) ) {
+				return self::envelope_from_wp_error( $result );
+			}
+		}
+		// The palette insert/replace APIs do not signal a dropped write.
+		$saved = maybe_unserialize( et_get_option( 'et_global_data' ) )['global_colors'] ?? [];
+		if ( $replace && array_diff_key( $saved, $sanitized ) ) {
+			return self::envelope_error( 'variable.save_failed', 'The palette replacement could not be verified.', null, 500 );
+		}
+		foreach ( $sanitized as $key => $row ) {
+			$actual = $saved[ $key ] ?? [];
+			// A metadata-only edit can legitimately adopt the canonical mode value.
+			if ( ! isset( $values[ $key ] ) ) {
+				unset( $row['color'] );
+			}
+			foreach ( $row as $field => $value ) {
+				if ( ( $actual[ $field ] ?? null ) !== $value ) {
+					return self::envelope_error( 'variable.save_failed', 'The palette edit could not be verified.', null, 500 );
+				}
+			}
+		}
+		return null;
+	}
+
+	private static function save_base_registry( $type, $after, $dry_run ) {
+		if ( ! $dry_run ) {
+			if ( 'colors' === $type ) {
+				et_update_option( 'et_global_data', $after );
+				$saved = maybe_unserialize( et_get_option( 'et_global_data' ) );
+			} else {
+				self::write_divi_global_variables_registry( $after );
+				$saved = self::read_divi_global_variables_registry();
+			}
+			if ( serialize( $saved ) !== serialize( $after ) ) {
+				return self::envelope_error( 'variable.save_failed', 'The base registry could not be verified after writing.', null, 500 );
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Divi 5.20 stores authored mode overrides in a separate catalog. Its
+	 * parser recognizes native IDs inside CSS and serialized variable tokens.
+	 * A definition key is the owner, and group membership is not a use.
+	 */
+	private static function mode_definition_references() {
+		$configuration = \ET\Builder\Packages\GlobalData\VariableConfiguration::class;
+		if ( ! class_exists( $configuration ) ) {
+			return; // Divi versions before variable modes.
+		}
+
+		foreach ( $configuration::get() as $type => $catalog ) {
+			foreach ( $catalog['modes'] as $mode ) {
+				foreach ( $mode['definitions'] as $owner_id => $definition ) {
+					foreach ( $configuration::definition_references( $definition ) as $id ) {
+						if ( 0 === strpos( $id, 'gcid-' ) || 0 === strpos( $id, 'gvid-' ) ) {
+							yield $id => [
+								'type'          => 'variable_mode',
+								'variable_id'   => $owner_id,
+								'variable_type' => $type,
+								'mode_id'       => $mode['id'],
+							];
+						}
+					}
+				}
+			}
+		}
+	}
+
 	/**
 	 * Collect every variable reference across all content surfaces.
 	 *
@@ -148,6 +359,7 @@ trait DiviOps_Agent_Variable {
 	 *   block markup itself — they're intentionally excluded from scanning
 	 * - Divi Library items (et_pb_layout) — saved module/row/section markup
 	 * - Canvas pages (et_pb_canvas)
+	 * - Native variable references in authored mode definitions (Divi 5.20+).
 	 * - The two page background settings on the same post types and statuses.
 	 * - Preset registry (et_divi_builder_global_presets_d5) — a preset's attrs /
 	 *   styleAttrs / renderAttrs / groupPresets chain may all embed $variable()$
@@ -207,6 +419,11 @@ trait DiviOps_Agent_Variable {
 		}
 
 		foreach ( self::page_background_references() as $id => $location ) {
+			$all_ids[ $id ] = ( $all_ids[ $id ] ?? 0 ) + 1;
+			$locations[ $id ][] = $location;
+		}
+
+		foreach ( self::mode_definition_references() as $id => $location ) {
 			$all_ids[ $id ] = ( $all_ids[ $id ] ?? 0 ) + 1;
 			$locations[ $id ][] = $location;
 		}
@@ -310,6 +527,11 @@ trait DiviOps_Agent_Variable {
 		}
 
 		if ( 0 === strpos( $id, 'gcid-' ) || 0 === strpos( $id, 'gvid-' ) ) {
+			foreach ( self::mode_definition_references() as $reference => $location ) {
+				if ( $id === $reference ) {
+					return true;
+				}
+			}
 			foreach ( self::page_background_references( $id ) as $reference => $location ) {
 				if ( $id === $reference ) {
 					return true;
@@ -559,6 +781,12 @@ trait DiviOps_Agent_Variable {
 				];
 			}
 		}
+
+		$context = self::variable_mode_context();
+		foreach ( $result as &$entry ) {
+			$entry += self::variable_list_context( $context, $entry['type'], $entry['id'] );
+		}
+		unset( $entry );
 
 		// Storage-path contract (#719) — symmetry-only `_meta` (AC #11).
 		// `variable_list` already routes correctly for both surfaces on
@@ -1069,17 +1297,6 @@ trait DiviOps_Agent_Variable {
 				);
 			}
 
-			if ( $dry_run ) {
-				return self::dry_run_response(
-					"Would create color variable '{$label}' (id: {$id}, value: {$color}).",
-					[ [
-						'kind'   => 'variable.create',
-						'target' => "variable/colors/{$id}",
-						'after'  => [ 'id' => $id, 'label' => $label, 'value' => $color, 'type' => 'colors' ],
-					] ]
-				);
-			}
-
 			$raw         = et_get_option( 'et_global_data' );
 			$global_data = ! empty( $raw ) ? maybe_unserialize( $raw ) : [];
 			if ( ! is_array( $global_data ) ) {
@@ -1099,19 +1316,24 @@ trait DiviOps_Agent_Variable {
 			// get_customizer_color_count() for rationale.
 			$max_order = max( self::get_customizer_color_count(), $max_order );
 
-			$colors[ $id ] = [
-				'color'       => $color,
-				'status'      => 'active',
-				'label'       => $label,
-				'order'       => (string) ( $max_order + 1 ),
-				'lastUpdated' => gmdate( 'Y-m-d\TH:i:s.000\Z' ),
-			];
-
-			$global_data['global_colors'] = $colors;
-			et_update_option( 'et_global_data', $global_data );
+			$existing = isset( $colors[ $id ] );
+			$row = $existing ? (array) $colors[ $id ] : [ 'status' => 'active', 'order' => (string) ( $max_order + 1 ) ];
+			$colors[ $id ] = array_replace( $row, [
+				'color' => $color, 'label' => $label, 'lastUpdated' => gmdate( 'Y-m-d\TH:i:s.000\Z' ),
+			] );
+			$after = $global_data;
+			$after['global_colors'] = $colors;
+			$error = self::save_variable_edit( 'colors', $global_data, $after, [ $id => $color ], $dry_run );
+			if ( $error ) {
+				return $error;
+			}
+			if ( $dry_run ) {
+				return self::variable_create_preview( $existing, $type, $id, $label, $color );
+			}
 
 			return self::envelope_success( [
 				'success' => true,
+				'updated_existing' => $existing,
 				'id'      => $id,
 				'type'    => 'colors',
 				'label'   => $label,
@@ -1137,6 +1359,7 @@ trait DiviOps_Agent_Variable {
 		if ( ! is_array( $vars ) ) {
 			$vars = [];
 		}
+		$before = $vars;
 		if ( ! is_array( $vars[ $type ] ?? null ) ) {
 			$vars[ $type ] = [];
 		}
@@ -1167,31 +1390,24 @@ trait DiviOps_Agent_Variable {
 			}
 		}
 
-		if ( $dry_run ) {
-			return self::dry_run_response(
-				"Would create {$type} variable '{$label}' (id: {$id}, value: {$sanitized_value}).",
-				[ [
-					'kind'   => 'variable.create',
-					'target' => "variable/{$type}/{$id}",
-					'after'  => [ 'id' => $id, 'type' => $type, 'label' => $label, 'value' => $sanitized_value ],
-				] ]
-			);
-		}
-
-		$vars[ $type ][ $id ] = [
-			'id'          => $id,
-			'label'       => $label,
-			'value'       => $sanitized_value,
-			'order'       => $max_order + 1,
-			'status'      => 'active',
-			'lastUpdated' => gmdate( 'Y-m-d\TH:i:s.000\Z' ),
-			'type'        => $type,
+		$existing = isset( $vars[ $type ][ $id ] );
+		$row = $existing ? (array) $vars[ $type ][ $id ] : [
+			'id' => $id, 'type' => $type, 'status' => 'active', 'order' => $max_order + 1,
 		];
-
-		self::write_divi_global_variables_registry( $vars );
+		$vars[ $type ][ $id ] = array_replace( $row, [
+			'label' => $label, 'value' => $sanitized_value, 'lastUpdated' => gmdate( 'Y-m-d\TH:i:s.000\Z' ),
+		] );
+		$error = self::save_variable_edit( $type, $before, $vars, [ $id => $sanitized_value ], $dry_run );
+		if ( $error ) {
+			return $error;
+		}
+		if ( $dry_run ) {
+			return self::variable_create_preview( $existing, $type, $id, $label, $sanitized_value );
+		}
 
 		return self::envelope_success( [
 			'success' => true,
+			'updated_existing' => $existing,
 			'id'      => $id,
 			'type'    => $type,
 			'label'   => $label,
@@ -1787,6 +2003,7 @@ trait DiviOps_Agent_Variable {
 		if ( ! is_array( $vars ) ) {
 			$vars = [];
 		}
+		$before = $vars;
 		if ( ! is_array( $vars['numbers'] ?? null ) ) {
 			$vars['numbers'] = [];
 		}
@@ -1821,19 +2038,12 @@ trait DiviOps_Agent_Variable {
 
 			// Preserve order on overwrite; assign a fresh order on create.
 			$before_entry = $dry_run && $exists ? (object) $existing_entry : null;
-			$order = $exists
-				? (int) ( $existing_entry['order'] ?? ++$max_order )
-				: ++$max_order;
-
-			$vars['numbers'][ $id ] = [
-				'id'          => $id,
-				'label'       => $label,
-				'value'       => $value,
-				'order'       => $order,
-				'status'      => 'active',
-				'lastUpdated' => gmdate( 'Y-m-d\TH:i:s.000\Z' ),
-				'type'        => 'numbers',
+			$row = $exists ? $existing_entry : [
+				'id' => $id, 'type' => 'numbers', 'order' => ++$max_order, 'status' => 'active',
 			];
+			$vars['numbers'][ $id ] = array_replace( $row, [
+				'label' => $label, 'value' => $value, 'lastUpdated' => gmdate( 'Y-m-d\TH:i:s.000\Z' ),
+			] );
 			$created[] = [
 				'id'        => $id,
 				'value'     => $value,
@@ -1850,11 +2060,18 @@ trait DiviOps_Agent_Variable {
 						'id'     => $id,
 						'label'  => $label,
 						'value'  => $value,
-						'order'  => $order,
-						'status' => 'active',
+						'order'  => $row['order'] ?? null,
+						'status' => $row['status'] ?? null,
 						'type'   => 'numbers',
 					],
 				];
+			}
+		}
+
+		if ( $created ) {
+			$error = self::save_variable_edit( 'numbers', $before, $vars, array_column( $created, 'value', 'id' ), $dry_run );
+			if ( $error ) {
+				return $error;
 			}
 		}
 
@@ -1884,10 +2101,6 @@ trait DiviOps_Agent_Variable {
 					'skipped_count' => count( $skipped ),
 				]
 			);
-		}
-
-		if ( ! empty( $created ) ) {
-			self::write_divi_global_variables_registry( $vars );
 		}
 
 		return self::envelope_success( [
@@ -2111,7 +2324,7 @@ trait DiviOps_Agent_Variable {
 				'post_statuses'     => [ 'publish', 'draft', 'private' ],
 				'post_limit'        => self::VARIABLES_SCAN_MAX_POSTS,
 				'truncated'         => $refs['scan_truncated'],
-				'content'           => 'Parsed block attributes, module/group preset payloads and the two page background settings. Background settings also recognize exact bare gcid values; the post limit applies to block content.',
+				'content'           => 'Parsed block attributes, module/group preset payloads, the two page background settings and authored variable mode definitions. Background settings also recognize exact bare gcid values; the post limit applies to block content.',
 				'limitations'       => 'Not an exhaustive site scan: excludes arbitrary metadata/CSS, other post types/statuses and unrecognized token forms. Zero known references does not establish that deletion is safe. ID compatibility does not verify frontend rendering.',
 			],
 			'orphan_count'            => count( $orphans ),
