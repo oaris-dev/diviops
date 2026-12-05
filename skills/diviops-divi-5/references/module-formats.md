@@ -171,7 +171,7 @@ Divi theme CSS (base visual defaults: font-size, color, line-height, margins)
 2. **Attribute-level presets** — apply to specific attribute groups (e.g. a font preset, border preset). **Shareable across different module types** — a font preset from Text can be reused on Heading, Blurb, etc.
 
 **`modulePreset` reference** (top-level block key):
-- `"modulePreset": ["uuid"]` — primary form: array of one or more preset UUIDs (stacked; later entries override earlier)
+- `"modulePreset": ["uuid"]` — array of one or more preset UUIDs. On Divi 5.20.0, the first module using an equal-priority stack on a page sets the tie order for every module using those presets, even if a later module reverses them. Use distinct priorities when the winner matters.
 - `"modulePreset": "uuid"` — legacy/unmigrated form: single string
 - `"modulePreset": "default"` / `"_initial"` — sentinel values meaning "use the module type's default preset"
 - Omit entirely to use the default preset
@@ -417,7 +417,7 @@ tiers remain unchanged.
 
 > Generated mechanically by `diviops-server/scripts/regen-module-formats.mjs` from `diviops_schema_get_module` dump-all output. Each module block lives between `BEGIN GENERATED:module:divi/<slug>` / `END GENERATED:module:divi/<slug>` HTML-comment sentinels (see `diviops-server/CONTRIBUTING.md` for the full convention). Do **not** edit between sentinels — edits are clobbered on regen.
 
-> Generated against Divi `5.19.1`, schema `adba199f8b8c…`.
+> Generated against Divi `5.20.0`, schema `6b6dfc0a6c16…`.
 
 The schema index lists the available paths. Where a path differs from observed Visual Builder behavior, follow the verified guidance above.
 
@@ -431,9 +431,11 @@ The schema index lists the available paths. Where a path differs from observed V
 - **closedToggle** — `closedToggle.decoration.background`, `closedToggle.decoration.font`
 - **closedToggleIcon** — `closedToggleIcon.decoration.icon`
 - **content** — `content.decoration.bodyFont`
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **openToggle** — `openToggle.decoration.background`, `openToggle.decoration.font`
 - **title** — `title.decoration.font`
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/accordion -->
 
@@ -445,8 +447,10 @@ The schema index lists the available paths. Where a path differs from observed V
 - **content** — `content.decoration.bodyFont` _(+innerContent)_
 - **contentContainer** — `contentContainer.decoration.sizing`
 - **imageIcon** — `imageIcon.decoration.animation`, `imageIcon.decoration.background`, `imageIcon.decoration.spacing` _(+innerContent, +advanced)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **title** — `title.decoration.font` _(+innerContent)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/blurb -->
 
@@ -456,7 +460,9 @@ The schema index lists the available paths. Where a path differs from observed V
 #### `divi/button`
 
 - **button** — `button.decoration.background`, `button.decoration.border`, `button.decoration.boxShadow`, `button.decoration.button`, `button.decoration.font`, `button.decoration.sizing`, `button.decoration.spacing` _(+innerContent)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/button -->
 
@@ -466,7 +472,9 @@ The schema index lists the available paths. Where a path differs from observed V
 #### `divi/charts`
 
 - **chart** — _(no decoration groups)_ _(+innerContent, +advanced)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/charts -->
 
@@ -476,7 +484,9 @@ The schema index lists the available paths. Where a path differs from observed V
 #### `divi/code`
 
 - **content** — _(no decoration groups)_ _(+innerContent)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/code -->
 
@@ -485,7 +495,9 @@ The schema index lists the available paths. Where a path differs from observed V
 <!-- TIER: free -->
 #### `divi/column`
 
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/column -->
 
@@ -499,10 +511,12 @@ The schema index lists the available paths. Where a path differs from observed V
 - **checkbox** — _(no decoration groups)_ _(+advanced)_
 - **email** — _(no decoration groups)_ _(+innerContent, +advanced)_
 - **field** — _(no decoration groups)_ _(+advanced)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **radio** — _(no decoration groups)_ _(+advanced)_
 - **redirect** — _(no decoration groups)_ _(+innerContent, +advanced)_
 - **title** — `title.decoration.font` _(+innerContent)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/contact-form -->
 
@@ -513,10 +527,12 @@ The schema index lists the available paths. Where a path differs from observed V
 
 - **content** — _(no decoration groups)_ _(+advanced)_
 - **label** — `label.decoration.font`
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **number** — `number.decoration.font`
 - **separator** — `separator.decoration.font`
 - **title** — `title.decoration.font` _(+innerContent)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/countdown-timer -->
 
@@ -526,7 +542,9 @@ The schema index lists the available paths. Where a path differs from observed V
 #### `divi/divider`
 
 - **divider** — _(no decoration groups)_ _(+advanced)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/divider -->
 
@@ -535,7 +553,9 @@ The schema index lists the available paths. Where a path differs from observed V
 <!-- TIER: free -->
 #### `divi/group`
 
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/group -->
 
@@ -544,8 +564,10 @@ The schema index lists the available paths. Where a path differs from observed V
 <!-- TIER: free -->
 #### `divi/heading`
 
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **title** — `title.decoration.font` _(+innerContent)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/heading -->
 
@@ -556,7 +578,9 @@ The schema index lists the available paths. Where a path differs from observed V
 
 - **icon** — _(no decoration groups)_ _(+innerContent, +advanced)_
 - **iconLink** — _(no decoration groups)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/icon -->
 
@@ -566,7 +590,9 @@ The schema index lists the available paths. Where a path differs from observed V
 #### `divi/image`
 
 - **image** — `image.decoration.border`, `image.decoration.boxShadow`, `image.decoration.fit` _(+innerContent, +advanced)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/image -->
 
@@ -578,8 +604,10 @@ The schema index lists the available paths. Where a path differs from observed V
 - **feed** — `feed.decoration.background`, `feed.decoration.border`, `feed.decoration.boxShadow`, `feed.decoration.layout`, `feed.decoration.sizing`, `feed.decoration.spacing` _(+innerContent, +advanced)_
 - **followButton** — `followButton.decoration.background`, `followButton.decoration.border`, `followButton.decoration.boxShadow`, `followButton.decoration.button`, `followButton.decoration.font`, `followButton.decoration.sizing`, `followButton.decoration.spacing` _(+innerContent, +advanced)_
 - **item** — `item.decoration.background`, `item.decoration.border`, `item.decoration.boxShadow`, `item.decoration.sizing`, `item.decoration.spacing`
+- **localVariableModes** — _(no decoration groups)_
 - **media** — `media.decoration.image`
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/instagram-feed -->
 
@@ -588,8 +616,10 @@ The schema index lists the available paths. Where a path differs from observed V
 <!-- TIER: free -->
 #### `divi/lottie`
 
+- **localVariableModes** — _(no decoration groups)_
 - **lottie** — _(no decoration groups)_ _(+innerContent)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/lottie -->
 
@@ -598,9 +628,11 @@ The schema index lists the available paths. Where a path differs from observed V
 <!-- TIER: free -->
 #### `divi/number-counter`
 
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **number** — `number.decoration.font` _(+innerContent, +advanced)_
 - **title** — `title.decoration.font` _(+innerContent)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/number-counter -->
 
@@ -609,7 +641,9 @@ The schema index lists the available paths. Where a path differs from observed V
 <!-- TIER: free -->
 #### `divi/row`
 
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/row -->
 
@@ -622,7 +656,9 @@ The schema index lists the available paths. Where a path differs from observed V
 - **column2** — `column2.decoration.background`, `column2.decoration.spacing` _(+advanced)_
 - **column3** — `column3.decoration.background`, `column3.decoration.spacing` _(+advanced)_
 - **innerSizing** — `innerSizing.decoration.sizing`
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/section -->
 
@@ -637,9 +673,11 @@ The schema index lists the available paths. Where a path differs from observed V
 - **content** — `content.decoration.bodyFont`, `content.decoration.sizing`
 - **dotNav** — `dotNav.decoration.background`
 - **image** — `image.decoration.image` _(+advanced)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **pagination** — _(no decoration groups)_ _(+advanced)_
 - **title** — `title.decoration.font`
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/slider -->
 
@@ -648,8 +686,10 @@ The schema index lists the available paths. Where a path differs from observed V
 <!-- TIER: free -->
 #### `divi/svg`
 
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **svg** — _(no decoration groups)_ _(+innerContent, +advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/svg -->
 
@@ -666,9 +706,11 @@ The schema index lists the available paths. Where a path differs from observed V
 - **list4** — `list4.decoration.font`
 - **list5** — `list5.decoration.font`
 - **list6** — `list6.decoration.font`
+- **localVariableModes** — _(no decoration groups)_
 - **marker** — `marker.decoration.font`
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **title** — `title.decoration.font` _(+innerContent)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/table-of-contents -->
 
@@ -679,8 +721,10 @@ The schema index lists the available paths. Where a path differs from observed V
 
 - **activeTab** — `activeTab.decoration.background`, `activeTab.decoration.font`
 - **content** — `content.decoration.background`, `content.decoration.bodyFont`
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **tab** — `tab.decoration.background`, `tab.decoration.font`
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/tabs -->
 
@@ -693,10 +737,12 @@ The schema index lists the available paths. Where a path differs from observed V
 - **company** — `company.decoration.font` _(+innerContent)_
 - **content** — `content.decoration.bodyFont` _(+innerContent)_
 - **jobTitle** — `jobTitle.decoration.font` _(+innerContent)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **portrait** — `portrait.decoration.image` _(+innerContent)_
 - **quoteIcon** — `quoteIcon.decoration.background`, `quoteIcon.decoration.icon`
 - **testimonialDescription** — _(no decoration groups)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/testimonial -->
 
@@ -706,7 +752,9 @@ The schema index lists the available paths. Where a path differs from observed V
 #### `divi/text`
 
 - **content** — `content.decoration.bodyFont`, `content.decoration.headingFont` _(+innerContent)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/text -->
 
@@ -725,6 +773,7 @@ The schema index lists the available paths. Where a path differs from observed V
 - **dateEven** — `dateEven.decoration.font`
 - **item** — `item.decoration.background`, `item.decoration.border`, `item.decoration.boxShadow`, `item.decoration.sizing`, `item.decoration.spacing`
 - **itemEven** — `itemEven.decoration.background`, `itemEven.decoration.border`, `itemEven.decoration.boxShadow`, `itemEven.decoration.sizing`, `itemEven.decoration.spacing`
+- **localVariableModes** — _(no decoration groups)_
 - **marker** — `marker.decoration.background`, `marker.decoration.border`, `marker.decoration.boxShadow`, `marker.decoration.icon`, `marker.decoration.sizing`, `marker.decoration.spacing` _(+advanced)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **spacer** — `spacer.decoration.background`, `spacer.decoration.border`, `spacer.decoration.boxShadow`, `spacer.decoration.layout`, `spacer.decoration.sizing`, `spacer.decoration.spacing`
@@ -732,6 +781,7 @@ The schema index lists the available paths. Where a path differs from observed V
 - **title** — `title.decoration.font`
 - **titleEven** — `titleEven.decoration.font`
 - **track** — `track.decoration.background`, `track.decoration.border`, `track.decoration.boxShadow`, `track.decoration.sizing`, `track.decoration.spacing`
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/timeline -->
 
@@ -744,10 +794,12 @@ The schema index lists the available paths. Where a path differs from observed V
 - **connector** — `connector.decoration.background`, `connector.decoration.border`, `connector.decoration.boxShadow`, `connector.decoration.sizing`, `connector.decoration.spacing`
 - **content** — `content.decoration.bodyFont` _(+innerContent, +advanced)_
 - **date** — `date.decoration.font` _(+innerContent)_
+- **localVariableModes** — _(no decoration groups)_
 - **marker** — `marker.decoration.background`, `marker.decoration.border`, `marker.decoration.boxShadow`, `marker.decoration.icon`, `marker.decoration.sizing`, `marker.decoration.spacing` _(+innerContent, +advanced)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **spacer** — `spacer.decoration.background`, `spacer.decoration.border`, `spacer.decoration.boxShadow`, `spacer.decoration.layout`, `spacer.decoration.sizing`, `spacer.decoration.spacing` _(+advanced)_
 - **title** — `title.decoration.font` _(+innerContent)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/timeline-item -->
 
@@ -760,10 +812,12 @@ The schema index lists the available paths. Where a path differs from observed V
 - **closedToggle** — `closedToggle.decoration.background`
 - **closedToggleIcon** — `closedToggleIcon.decoration.icon`
 - **content** — `content.decoration.bodyFont` _(+innerContent)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **openToggle** — `openToggle.decoration.background`, `openToggle.decoration.font`
 - **openToggleIcon** — `openToggleIcon.decoration.icon`
 - **title** — `title.decoration.font` _(+innerContent)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/toggle -->
 
@@ -773,7 +827,9 @@ The schema index lists the available paths. Where a path differs from observed V
 #### `divi/tooltip`
 
 - **content** — `content.decoration.bodyFont` _(+innerContent)_
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
+- **variableModes** — _(no decoration groups)_
 
 <!-- END GENERATED:module:divi/tooltip -->
 
@@ -782,9 +838,11 @@ The schema index lists the available paths. Where a path differs from observed V
 <!-- TIER: free -->
 #### `divi/video`
 
+- **localVariableModes** — _(no decoration groups)_
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **overlay** — `overlay.decoration.background` _(+innerContent)_
 - **playIcon** — `playIcon.decoration.icon`
+- **variableModes** — _(no decoration groups)_
 - **video** — _(no decoration groups)_ _(+innerContent)_
 
 <!-- END GENERATED:module:divi/video -->

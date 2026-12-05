@@ -40,6 +40,8 @@ Variables are stored in the Divi Variable Manager. 7 native types (Divi 5.7.4 ad
 | `links` | `gvid-` | `et_divi_global_variables.links` | URL values |
 | `gradients` *(5.7.4)* | `gvid-` | `et_divi_global_variables.gradients` | structured `$variable({type:gradient,…settings…})$` token — see caveat below |
 
+On Divi 5.20.0, the dynamic-content color popup and non-color pickers such as numeric padding may list ungrouped variables alphabetically. For a stable picker order, arrange the variables in an explicit group. The module color palette, dynamic-content popup and numeric picker all followed the group’s member order in both Day and Night.
+
 > **Gradient-variable value shape (5.7.4, VB-verified 2026-06-15):** a renderable `gradients` entry's stored `value` is itself a `$variable({"type":"gradient","value":{"name":"gradient","settings":{"enabled":"on","stops":[{position,color},…],"type":"linear|circular|elliptical|conic","direction","directionRadial","length","overlaysImage"}}})$` token — **not** a raw CSS `linear-gradient(…)` string. Divi defines the `--gvid-…` custom property only for the structured shape; a CSS-string value is referenced (`var(--gvid-…)`) but never defined, so any bound module renders nothing. Create gradient variables either in the VB Variable Manager **or** via `diviops_variable_create({type:"gradients", gradient:{stops:[…], type, direction, …}})` (diviops-agent ≥ 1.5.4 / server ≥ 1.5.28) — the server serializes this exact token. A raw CSS-string `value` is rejected.
 
 **Token format in block attrs** — note the `$` on BOTH ends:
@@ -216,14 +218,16 @@ Multiple attribute presets can be combined on one module:
 
 ### Preset Stacking (VB-verified)
 
-`presetId` is an **array** — multiple presets of the same group can be stacked. Later presets override earlier ones for overlapping attrs:
+Use distinct priorities when two presets set the same property and the winner matters. On Divi 5.20.0, two Buttons used the same two equal-priority element presets in opposite orders. In both the Builder and frontend, the first Button's stack order decided the winning padding for both Buttons. Reversing the first Button's order changed both results.
+
+For group presets, `presetId` accepts an array. This example combines two presets that supply different properties:
 
 ```json
 "groupPreset": {
   "designTitleText": {"presetId": ["<heading-h2>", "<heading-light>"], "groupName": "divi/font"}
 }
 ```
-This stacks oa Heading H2 (size/weight/lineHeight) + oa Heading Light (color) — the color from the second preset overlays the first. Resolve `<role-key>` placeholders from `.claude/design-system.json`.
+Heading H2 supplies the size, weight and line height. Heading Light supplies the color. Resolve `<role-key>` placeholders from `.claude/design-system.json`.
 
 **Color modifier presets** are designed for stacking on dark backgrounds. Standard presets inherit page-context color (dark on light) — only stack the Light modifier when the section has a dark bg:
 
