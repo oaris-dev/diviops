@@ -8,6 +8,12 @@ Divi is a registered trademark of Elegant Themes, Inc. DiviOps Agent is not affi
 
 > For external MCP clients, configure the [DiviOps MCP Server](../../../diviops-server/). The saved Slot preview inside the Divi Builder uses this plugin directly.
 
+## 1.5.57 release note
+
+- Button validation now checks the assigned preset before warning about the hover arrow. If it cannot read the preset, it tells you which setting to check.
+- Validation now identifies a misplaced layer label and shows where to put it so it appears in the Visual Builder.
+- The WordPress Plugins screen now describes how the separate DiviOps MCP server connects your AI assistant to your site.
+
 ## 1.5.56 release note
 
 - DiviOps now blocks a normal delete when a Divi 5.20 mode still uses the color or variable. The conflict identifies the variable and mode that use it.
@@ -327,7 +333,7 @@ For WordPress.org-distributed installs, the Free plugin update channel is the st
 
 Communication is via the `/diviops/v1/*` REST namespace, authenticated with Application Passwords. The MCP server reads the plugin's per-tool capability map at startup (the `/handshake` endpoint) and only exposes tools the plugin advertises support for — so you can update the plugin and server independently and unsupported tools fail with a clear `capability_missing` error rather than silent runtime breakage.
 
-After installing the plugin, register the MCP server with Claude Code:
+Register the DiviOps MCP server with your MCP client. For Claude Code, run:
 
 ```bash
 claude mcp add diviops-mcp \

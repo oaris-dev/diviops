@@ -151,7 +151,7 @@ allocates no UUID; native Builder/rendering qualification remains separate.
 The package also ships a standalone command-line preset emitter, `diviops-preset`,
 that produces byte-canonical Divi 5.5.x preset JSON gated by the verified-attrs
 registry (`data/verified-attrs.json`). It is independent of the MCP stdio server —
-run it directly. Current commands:
+run it directly. It also emits navigation block markup. Current commands:
 
 | Command | Emits |
 |---|---|
@@ -159,6 +159,7 @@ run it directly. Current commands:
 | `diviops-preset heading-font [options]` | `divi/font` group preset for `divi/heading` (Pattern A — Google Fonts — or Pattern B — local-hosted) |
 | `diviops-preset text-body-font [options]` | `divi/font-body` group preset for `divi/text` — **Pattern A (Google Fonts) only**; Pattern B for body-text has no registered canonical shape and is refused |
 | `diviops-preset spacing [options]` | `divi/spacing` group preset (currently `divi/section` only; padding + margin, desktop state). Other module cells are `SCHEMA_OBSERVED` and refused at the gate |
+| `diviops-preset nav [options]` | Divi block markup for a navigation drawer or a responsive desktop/mobile pair (dry-run only) |
 
 ```bash
 diviops-preset button --name "Primary" --bg-color gcid-primary-color \
@@ -177,17 +178,17 @@ diviops-preset spacing --name "Section Rhythm" --module divi/section \
   --padding-top 80px --padding-bottom 80px --margin-bottom 40px
 ```
 
-`--dry-run` (the default) composes and prints the canonical JSON with no
+For the four preset commands, `--dry-run` (the default) composes and prints the canonical JSON with no
 credentials and no network. `--apply` posts to the existing `/preset/create`
 REST route, reusing the same `WP_URL` / `WP_USER` / `WP_APP_PASSWORD` env vars.
 
-The CLI's coverage is intentionally narrow: only the (module, group, variant)
+Preset coverage is intentionally narrow: only the (module, group, variant)
 combinations whose canonical shape is VB-verified in the registry are
 emittable. It is **not** an all-module or all-font-family emitter — each
-additional vertical slice lands with its own verified evidence. See the
-[preset-cli reference](https://github.com/oaris-dev/diviops/blob/main/diviops-server/src/preset-cli/README.md)
-for the full command reference (the `src/` tree is not part of the published
-npm package — this link resolves on the repository).
+additional vertical slice lands with its own verified evidence.
+
+For all five commands and their options, run `diviops-preset --help`.
+The `nav` command rejects `--apply`.
 
 ## Bundled CLI — `diviops-cross-env-preflight`
 

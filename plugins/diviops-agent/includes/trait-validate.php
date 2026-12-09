@@ -146,6 +146,16 @@ trait DiviOps_Agent_Validate {
 					];
 				}
 
+				if ( is_array( $attrs['meta'] ?? null ) && array_key_exists( 'adminLabel', $attrs['meta'] ) ) {
+					$warnings[] = [
+						'block'   => $name,
+						'index'   => $index,
+						'code'    => 'admin_label_wrong_level',
+						'message' => "The Visual Builder reads the admin label for {$name} from module.meta.adminLabel.desktop.value.",
+						'path'    => 'meta.adminLabel',
+					];
+				}
+
 				// Missing layout display on containers — skip if flex properties imply it.
 				if ( in_array( $name, $container_types, true ) ) {
 					$layout  = self::validate_container_layout_value( $name, $attrs, $index, $warnings );
@@ -313,22 +323,8 @@ trait DiviOps_Agent_Validate {
 					}
 				}
 
-				// Warn when custom styling is present but the default hover arrow will show.
-				// Triggers when button has visible customization (sibling-level styling) but
-				// icon.enable !== "off". Without the explicit suppression, Divi's CSS shows
-				// the default arrow on hover. Only fires when the user is clearly customizing,
-				// to avoid noise on default-styled buttons.
 				if ( $has_sibling_style ) {
-					$icon_enable = self::get_nested_array_value( $attrs, [ 'button', 'decoration', 'button', 'desktop', 'value', 'icon', 'enable' ] );
-					if ( 'off' !== $icon_enable ) {
-						$warnings[] = [
-							'block'   => $name,
-							'index'   => $index,
-							'code'    => 'button_missing_icon_enable',
-							'message' => 'Button has custom styling but icon.enable is not "off" — Divi will show the default arrow icon on hover.',
-							'path'    => 'button.decoration.button.desktop.value.icon.enable',
-						];
-					}
+					self::validate_button_icon_enable( $attrs, $index, $warnings );
 				}
 
 				// Padding on wrong path.
@@ -630,17 +626,50 @@ trait DiviOps_Agent_Validate {
 		}
 	}
 
+	private static function validate_button_icon_enable( array $attrs, int $index, array &$warnings ): void {
+		$path = [ 'button', 'decoration', 'button', 'desktop', 'value', 'icon', 'enable' ];
+		$icon_enable = self::get_nested_array_value( $attrs, $path );
+		if ( null === $icon_enable ) {
+			$resolved = self::resolve_validation_preset_attrs( 'divi/button', $attrs );
+			if ( null === $resolved ) {
+				$warnings[] = [
+					'block'   => 'divi/button',
+					'index'   => $index,
+					'code'    => 'button_icon_resolution_unavailable',
+					'message' => 'The Button’s preset icon setting could not be resolved.',
+					'path'    => implode( '.', $path ),
+				];
+				return;
+			}
+			$icon_enable = self::get_nested_array_value( $resolved, $path );
+		}
+		if ( 'off' !== $icon_enable ) {
+			$warnings[] = [
+				'block'   => 'divi/button',
+				'index'   => $index,
+				'code'    => 'button_missing_icon_enable',
+				'message' => 'Button has custom styling but icon.enable is not "off" — Divi will show the default arrow icon on hover.',
+				'path'    => implode( '.', $path ),
+			];
+		}
+	}
+
 	/** Resolve only this warning's layout value; never replace the authored attrs. */
 	private static function validate_container_layout_value( string $name, array $attrs, int $index, array &$warnings ): ?array {
 		$path         = [ 'module', 'decoration', 'layout', 'desktop', 'value' ];
 		$inline       = self::get_nested_array_value( $attrs, $path, [] );
 		$inline       = is_array( $inline ) ? $inline : [];
 		$has_refs     = ! empty( $attrs['modulePreset'] ) || ! empty( $attrs['groupPreset'] );
-		$preset_class = '\\ET\\Builder\\Packages\\GlobalData\\GlobalPreset';
-		$utils_class  = '\\ET\\Builder\\Packages\\ModuleUtils\\ModuleUtils';
 
 		if ( ! $has_refs && isset( $inline['display'] ) ) {
 			return $inline;
+		}
+
+		$missing_binding = null;
+		$resolved = self::resolve_validation_preset_attrs( $name, $attrs, $missing_binding );
+		if ( null !== $resolved ) {
+			$layout = self::get_nested_array_value( $resolved, $path, [] );
+			return is_array( $layout ) ? $layout : [];
 		}
 
 		$warning = [
@@ -650,14 +679,26 @@ trait DiviOps_Agent_Validate {
 			'message' => 'Container preset layout could not be resolved; a missing display declaration cannot be determined.',
 			'path' => 'module.decoration.layout.desktop.value.display',
 		];
+		if ( null !== $missing_binding ) {
+			$kind = 'modulePreset' === $missing_binding ? 'module' : 'group';
+			$warning['code'] = 'preset_layout_reference_missing';
+			$warning['message'] = "Container references a missing {$kind} preset; preset layout could not be resolved.";
+			$warning['path'] = $missing_binding;
+		}
+		$warnings[] = $warning;
+		return null;
+	}
+
+	/** Return effective attrs for this check, or null when the preset cannot be resolved. */
+	private static function resolve_validation_preset_attrs( string $name, array $attrs, ?string &$missing_binding = null ): ?array {
+		$preset_class = '\\ET\\Builder\\Packages\\GlobalData\\GlobalPreset';
+		$utils_class  = '\\ET\\Builder\\Packages\\ModuleUtils\\ModuleUtils';
 		$available = is_callable( [ $utils_class, 'maybe_convert_preset_module_name' ] );
 		foreach ( [ 'get_data', 'normalize_preset_stack', 'get_selected_group_presets', 'get_merged_attrs' ] as $method ) {
 			$available = $available && is_callable( [ $preset_class, $method ] );
 		}
 		if ( ! $available ) {
-			if ( ! $has_refs ) return $inline;
-			$warnings[] = $warning;
-			return null;
+			return empty( $attrs['modulePreset'] ) && empty( $attrs['groupPreset'] ) ? $attrs : null;
 		}
 
 		try {
@@ -670,10 +711,7 @@ trait DiviOps_Agent_Validate {
 			// The merge API silently skips dangling module IDs; do not call that absence proven.
 			foreach ( $ids as $id ) {
 				if ( ! isset( $data['module'][ $module_name ]['items'][ $id ] ) ) {
-					$warning['code'] = 'preset_layout_reference_missing';
-					$warning['message'] = 'Container references a missing module preset; preset layout could not be resolved.';
-					$warning['path'] = 'modulePreset';
-					$warnings[] = $warning;
+					$missing_binding = 'modulePreset';
 					return null;
 				}
 			}
@@ -683,7 +721,6 @@ trait DiviOps_Agent_Validate {
 				// Missing native items discard asDefault and data (including groupName).
 				// Nested identity cannot be recovered from the usage group ID alone.
 				if ( $item->is_nested() ) {
-					$warnings[] = $warning;
 					return null;
 				}
 				$group_id = $item->get_group_id();
@@ -691,7 +728,6 @@ trait DiviOps_Agent_Validate {
 				if ( null === $binding ) {
 					$registration = '\\ET\\Builder\\Packages\\ModuleLibrary\\ModuleRegistration';
 					if ( ! is_callable( [ $registration, 'get_module_settings' ] ) || ! is_callable( [ $preset_class, 'get_group_preset_default_attr' ] ) ) {
-						$warnings[] = $warning;
 						return null;
 					}
 					$config   = $registration::get_module_settings( $name );
@@ -700,7 +736,6 @@ trait DiviOps_Agent_Validate {
 				}
 				$group_name = $binding['groupName'] ?? '';
 				if ( ! is_string( $group_name ) || '' === $group_name ) {
-					$warnings[] = $warning;
 					return null;
 				}
 				$group_ids = $preset_class::normalize_preset_stack( $binding['presetId'] ?? '' );
@@ -711,21 +746,19 @@ trait DiviOps_Agent_Validate {
 				// extra empty groupId placeholder alongside valid stacked selections.
 				foreach ( $group_ids as $id ) {
 					if ( ! isset( $data['group'][ $group_name ]['items'][ $id ] ) ) {
-						$warning['code'] = 'preset_layout_reference_missing';
-						$warning['message'] = 'Container references a missing group preset; preset layout could not be resolved.';
-						$warning['path'] = 'groupPreset';
-						$warnings[] = $warning;
+						$missing_binding = 'groupPreset';
 						return null;
 					}
 				}
 			}
 			// Divi owns priority, nested group/slot mapping and renderAttrs precedence;
 			// its normal merge applies module attrs last (not presetOnly mode).
-			$resolved = $preset_class::get_merged_attrs( $args );
-			$layout   = self::get_nested_array_value( $resolved, $path, [] );
-			return is_array( $layout ) ? $layout : [];
+			if ( 'divi/button' === $name ) {
+				// Divi stores Button icon.enable in the preset's style attributes.
+				$args['includeStyleAttrs'] = true;
+			}
+			return $preset_class::get_merged_attrs( $args );
 		} catch ( \Throwable $e ) {
-			$warnings[] = $warning;
 			return null;
 		}
 	}

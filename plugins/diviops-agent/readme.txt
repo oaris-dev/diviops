@@ -3,7 +3,7 @@ Contributors: diviops
 Tags: divi, mcp, ai, rest-api, site-builder
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 1.5.56
+Stable tag: 1.5.57
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -109,6 +109,12 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 2. An agent-authored page open in the Divi 5 Visual Builder, with the native Heading module content controls available for continued editing. Divi is a separate required product.
 
 == Changelog ==
+
+= 1.5.57 =
+
+* Button validation now checks the assigned preset before warning about the hover arrow. If it cannot read the preset, it tells you which setting to check.
+* Validation now identifies a misplaced layer label and shows where to put it so it appears in the Visual Builder.
+* The WordPress Plugins screen now describes how the separate DiviOps MCP server connects your AI assistant to your site.
 
 = 1.5.56 =
 
@@ -392,6 +398,10 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 * Keeps `Stable tag` aligned with the plugin header version.
 
 == Upgrade Notice ==
+
+= 1.5.57 =
+
+Update for preset-aware Button warnings and guidance on misplaced layer labels.
 
 = 1.5.56 =
 
