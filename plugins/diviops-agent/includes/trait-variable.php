@@ -96,24 +96,30 @@ trait DiviOps_Agent_Variable {
 	private static function page_background_references( $wanted_id = null ) {
 		global $wpdb;
 		$keys = array_values( self::page_settings_keys() );
-		$key_slots = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
-		$type_slots = implode( ',', array_fill( 0, count( self::SCANNABLE_POST_TYPES ), '%s' ) );
-		// JSON can represent an ASCII ID with Unicode escapes. Include those candidates
-		// in the quick probe and compare the decoded ID before reporting a reference.
-		$id_filter = null === $wanted_id ? '' : ' AND (m.meta_value LIKE %s OR INSTR(m.meta_value, %s) > 0)';
-		$id_args = null === $wanted_id ? [] : [ '%' . $wpdb->esc_like( $wanted_id ) . '%', '\u' ];
+		$types = self::SCANNABLE_POST_TYPES;
+		// Fail closed if either list grows without corresponding prepared placeholders.
+		if ( 2 !== count( $keys ) || 7 !== count( $types ) ) {
+			throw new RuntimeException( 'Unexpected Divi background reference scope.' );
+		}
+		// Encoded ASCII IDs can contain Unicode escapes. Decode those candidates before comparing.
+		$scan_all = null === $wanted_id;
+		$like = $scan_all ? '' : '%' . $wpdb->esc_like( $wanted_id ) . '%';
 		$after = 0;
 		do {
-			$sql = $wpdb->prepare(
+			$rows = $wpdb->get_results( $wpdb->prepare(
 				"SELECT m.meta_id, m.post_id, m.meta_key, m.meta_value
-				 FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id
-				 WHERE m.meta_key IN ($key_slots) AND p.post_type IN ($type_slots)
+				 FROM %i m JOIN %i p ON p.ID = m.post_id
+				 WHERE m.meta_key IN (%s,%s) AND p.post_type IN (%s,%s,%s,%s,%s,%s,%s)
 				   AND p.post_status IN ('publish','draft','private') AND m.meta_id > %d
-				   AND (m.meta_value LIKE %s OR m.meta_value LIKE %s) $id_filter
+				   AND (m.meta_value LIKE %s OR m.meta_value LIKE %s)
+				   AND (%s = 'all' OR m.meta_value LIKE %s OR INSTR(m.meta_value, %s) > 0)
 				 ORDER BY m.meta_id LIMIT 250",
-				array_merge( $keys, self::SCANNABLE_POST_TYPES, [ $after, 'gcid-%', '$variable(%)$' ], $id_args )
-			);
-			$rows = $wpdb->get_results( $sql );
+				[
+					$wpdb->postmeta, $wpdb->posts, $keys[0], $keys[1],
+					$types[0], $types[1], $types[2], $types[3], $types[4], $types[5], $types[6],
+					$after, 'gcid-%', '$variable(%)$', $scan_all ? 'all' : 'id', $like, '\u',
+				]
+			) );
 			if ( $wpdb->last_error ) {
 				throw new RuntimeException( 'Could not check Divi page background references.' );
 			}

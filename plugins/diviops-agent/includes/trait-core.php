@@ -1283,6 +1283,10 @@ trait DiviOps_Agent_Core {
 		$dir        = $root . DIRECTORY_SEPARATOR . $post_id;
 		if ( false !== $root && realpath( $dir ) === $dir && is_dir( $dir ) ) {
 			try {
+				// This is a local cache even when updates use FTP. Never initialize the global transport.
+				require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+				require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+				$local = new WP_Filesystem_Direct( null );
 				foreach ( self::et_cache_walk_files( $dir ) as $file ) {
 					// Keep the direct dotfiles that the previous glob skipped.
 					if ( dirname( $file ) === $dir && '.' === basename( $file )[0] ) {
@@ -1293,8 +1297,9 @@ trait DiviOps_Agent_Core {
 						continue;
 					}
 					clearstatcache( true );
-					if ( realpath( $file ) === $file ) {
-						@unlink( $file ); // The filtered path must still be the original regular file.
+					// Direct converts backslashes to separators. Never let it reinterpret a Unix filename.
+					if ( realpath( $file ) === $file && ( '/' !== DIRECTORY_SEPARATOR || false === strpos( $file, '\\' ) ) ) {
+						$local->delete( $file, false, 'f' );
 					}
 				}
 				// Divi uses mkdir on <slug>~ as a lock. An empty leftover still blocks the next write.
@@ -1302,8 +1307,8 @@ trait DiviOps_Agent_Core {
 					if ( '~' === substr( $entry->getFilename(), -1 ) && $entry->isDir() ) {
 						$path = $entry->getPathname();
 						clearstatcache( true );
-						if ( realpath( $path ) === $path ) {
-							@rmdir( $path ); // Only succeeds for an empty directory.
+						if ( realpath( $path ) === $path && is_dir( $path ) && ( '/' !== DIRECTORY_SEPARATOR || false === strpos( $path, '\\' ) ) ) {
+							$local->rmdir( $path, false );
 						}
 					}
 				}

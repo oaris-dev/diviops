@@ -1,6 +1,9 @@
 # Mega Menu Pattern (Divi 5)
 
-Native, editable disclosure navigation with scoped styling and state/keyboard integration requiring target verification. Native structure alone is not an accessibility or Visual Builder certification.
+**When keyboard access is required, prefer a Dropdown disclosure over the native Menu.** Treat the disclosure as passing only after you verify the [One State/Keyboard Owner](#one-statekeyboard-owner) helper on the target header using the [navigation checklist](#adaptation-review-checklist).
+
+- **Known Divi Menu limitation.** In Divi 5.20.0 and 5.20.1, Tab skipped the mobile toggle and desktop submenu links. Both failures were reported upstream.
+- **Native Dropdown without the helper.** On Divi 5.20.1, Enter and Space opened the desktop panel and 390 px drawer, and Tab reached their links. Escape left both panels open. Focus stayed on the link instead of returning to the trigger, and the open trigger still reported `aria-expanded="false"`.
 
 ## Core Concept: Module Nesting
 

@@ -344,6 +344,17 @@ Key points:
 - **Footer bottom crop/tightness** *(verified 2026-05-28)*: first adjust the root footer Section's native bottom padding (`module.decoration.spacing.{desktop,tablet,phone}.value.padding.bottom`) via VB path `Theme Builder > Global Footer > Section: Global Footer > Design > Spacing > Padding > Bottom` (operator mapping, not stamped VB-verified here). Do not use broad `.et-l--footer` CSS for native spacing issues.
 - **Header responsive nav split** *(VB-verified 2026-05-28 + nav reliability contract)*: use native visibility for sibling desktop/mobile nav units. Desktop nav disables tablet/phone; mobile drawer disables desktop. For Theme Builder header groups, `module.decoration.disabledOn.phone.value = "on"` is the verified hide mechanism via VB path `Theme Builder > Global Header + Footer > Global Header > Nav Links group > Advanced > Visibility > Disable On > Phone`. `module.decoration.layout.phone.value.display = "none"` can be present without hiding the group.
 
+### WordPress menu operations
+
+For a header menu edit, inspect the current menu and ask which change the user wants if the request is unclear. Offer only the operations available on the connected site. The Free menu tools support these operations.
+
+- `diviops_menu_list` lists menus, theme locations and assignments.
+- `diviops_menu_get` reads one menu and its items.
+- `diviops_menu_create` creates a menu.
+- `diviops_menu_item_add_page` adds a published page.
+- `diviops_menu_item_add_custom` adds a custom link.
+- `diviops_menu_location_assign` assigns a menu to a registered theme location.
+
 ### Transferring a reviewed design
 
 Establish where the source came from. Edit a reviewed file from the same site directly and verify the existing layout and assignment. Editing header navigation is also an ordinary in-place change. If the source is unclear, ask which site supplied it. When asking, offer only to export the source and inspect the destination for a cross-site transfer. Never offer to apply another site’s design yourself.

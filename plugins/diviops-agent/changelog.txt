@@ -9,6 +9,10 @@ Policy:
 - Keep entries customer-facing. Avoid internal issue numbers unless they are needed to explain a user-visible change.
 - Do not include secrets, credentials, customer data, or environment-specific URLs.
 
+## 1.5.58
+
+- Updated how DiviOps checks page background references and clears generated Divi files after edits for compatibility with WordPress Plugin Check.
+
 ## 1.5.57
 
 - Button validation now checks the assigned preset before warning about the hover arrow. If it cannot read the preset, it tells you which setting to check.

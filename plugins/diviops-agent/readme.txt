@@ -3,7 +3,7 @@ Contributors: diviops
 Tags: divi, mcp, ai, rest-api, site-builder
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 1.5.57
+Stable tag: 1.5.58
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -12,9 +12,13 @@ Connect your AI assistant to WordPress to build and maintain native Divi 5 sites
 
 == Description ==
 
-Work on your WordPress website with Codex, Claude Code, Claude Desktop or another compatible MCP client. DiviOps Agent connects the DiviOps AI harness to your site, so your agent can inspect existing content and help build and improve native, editable Divi 5 pages.
+Build a Divi 5 page with Claude Code, Codex, Claude Desktop or another compatible MCP client. You can keep editing the native modules in the Divi Visual Builder.
 
-DiviOps is in public beta. It targets Divi 5 today, with WordPress as the wider foundation. Your agent works in its own client; this plugin provides the authenticated WordPress REST bridge.
+* **On your WordPress site**, activate DiviOps Agent with Divi 5. The plugin handles authenticated requests from the MCP server. Divi is required and sold separately.
+* **On your computer**, install the DiviOps MCP server separately. Configure it in your AI client with your site URL, WordPress username and Application Password.
+* **In your AI client**, add the DiviOps skills where supported. They guide your agent through tasks such as building a page and checking its layout.
+
+DiviOps is in public beta. [Follow the setup guide](https://diviops.com/docs/) to check the connection and confirm which site your agent can access before editing.
 
 = What you can do with Free =
 
@@ -35,17 +39,25 @@ For the SEO text and recovery workflow, use Free Agent 1.5.43 or later with a co
 
 Keep your audience, page goals, design references and review steps in your AI client's project documentation. Use the DiviOps authoring skills alongside that context to guide repeatable workflows. The WordPress plugin does not store or manage those client-side documents.
 
-= How the pieces fit together =
+= Check your connection =
 
-Your AI client runs the separately installed DiviOps MCP server. That server connects to this plugin using a WordPress Application Password. The plugin's WordPress dashboard shows installed components and supported status information; it is not an AI chat interface or proof of an active MCP connection.
+The WordPress dashboard shows installed components and their status. It cannot confirm a live connection. In your AI client, ask your agent which WordPress site it can access.
 
 Start with a staging site, ask the agent to inspect before editing, and review the result before publishing.
 
-[Setup documentation](https://diviops.com/docs/) | [Real workflows](https://diviops.com/use-cases/)
+[Real workflows](https://diviops.com/use-cases/)
 
 = Free and optional Pro =
 
-This listing distributes the Free WordPress plugin. Selected advanced workflows, including supported cross-environment apply operations, require separate Pro components. Installing this plugin does not enable every DiviOps tool. The capability handshake identifies what the connected site supports.
+With Free, you can build and edit native Divi pages, headers and footers on your site, update one page’s SEO at a time with a supported provider, and export a design and inspect its destination.
+
+[DiviOps Pro](https://diviops.com/diviops-pro/) is a separate, optional add-on. [See pricing](https://diviops.com/pricing/).
+
+* **Header and footer transfers:** Pro checks and applies a reviewed design from one site to an existing Theme Builder header or footer on another site.
+* **SEO batches:** With a supported SEO provider, Pro lets you review title and description changes for 1 to 20 selected published pages, then applies the approved changes one page at a time, checking each result and stopping on conflicts or uncertain outcomes.
+* **Product campaigns:** Pro connects a Divi campaign page to a supported FluentCart product using FluentCart, FluentCart Pro, the FluentCart Divi Modules add-on and compatible presets.
+
+Installing this plugin does not enable every DiviOps tool. The capability handshake identifies what the connected site supports.
 
 Divi is a registered trademark of Elegant Themes, Inc. DiviOps Agent is not affiliated with or endorsed by Elegant Themes.
 
@@ -105,10 +117,15 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 
 == Screenshots ==
 
-1. DiviOps Agent Free dashboard showing installed components, rate limits and setup information. Optional add-ons are not active in this capture.
+1. Setup steps and a successful connection check in Codex CLI. Divi 5 is required. Install the DiviOps MCP server separately.
 2. An agent-authored page open in the Divi 5 Visual Builder, with the native Heading module content controls available for continued editing. Divi is a separate required product.
+3. An agent-built draft in Divi 5 Visual Builder. Layers shows the Studio visit section, row, column, Text and Heading modules. Divi and the MCP server are installed separately.
 
 == Changelog ==
+
+= 1.5.58 =
+
+* Updated how DiviOps checks page background references and clears generated Divi files after edits for compatibility with WordPress Plugin Check.
 
 = 1.5.57 =
 
@@ -398,6 +415,10 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 * Keeps `Stable tag` aligned with the plugin header version.
 
 == Upgrade Notice ==
+
+= 1.5.58 =
+
+Update for WordPress Plugin Check compatibility in background reference checks and Divi cache cleanup.
 
 = 1.5.57 =
 
