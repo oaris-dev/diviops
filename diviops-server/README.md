@@ -521,6 +521,10 @@ Common quick fixes — full reference in [troubleshooting.md](../docs/troublesho
 - For plugin and skill updates shipped alongside the server, see the [public distribution releases](https://github.com/oaris-dev/diviops/releases).
 - The [archive through MCP 1.5.77](https://github.com/oaris-dev/diviops/blob/v1.5.95/diviops-server/README.md#mcp-1577-release-note) preserves the original version notes and their qualification limits. The 1.5.67 note refers to the [WP-CLI command tiers](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#wp-cli-security).
 
+### MCP 1.5.84 release note
+
+When you look up a Secure Custom Fields (SCF) field group by numeric ID, `diviops_scf_field_group_get` now returns `not_found` if the ID belongs to a page or another post type. Lookups by field group key are unchanged.
+
 ### MCP 1.5.83 release note
 
 The MCP tools for creating variables and updating colors now explain how Divi saves and normalizes edits to existing values.

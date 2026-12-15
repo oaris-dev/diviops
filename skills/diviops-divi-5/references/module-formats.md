@@ -417,7 +417,7 @@ tiers remain unchanged.
 
 > Generated mechanically by `diviops-server/scripts/regen-module-formats.mjs` from `diviops_schema_get_module` dump-all output. Each module block lives between `BEGIN GENERATED:module:divi/<slug>` / `END GENERATED:module:divi/<slug>` HTML-comment sentinels (see `diviops-server/CONTRIBUTING.md` for the full convention). Do **not** edit between sentinels — edits are clobbered on regen.
 
-> Generated against Divi `5.20.0`, schema `6b6dfc0a6c16…`.
+> Generated against Divi `5.20.1`, schema `6b6dfc0a6c16…`.
 
 The schema index lists the available paths. Where a path differs from observed Visual Builder behavior, follow the verified guidance above.
 

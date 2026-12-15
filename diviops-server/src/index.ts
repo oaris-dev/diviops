@@ -4568,6 +4568,13 @@ registerLocalTool(
       }
       const args = ["post", "get", postId, "--format=json"];
       const result = await cli.runArgs(args);
+      const missingGroup = () =>
+        withCode(
+          ErrorCodes.NOT_FOUND,
+          `No field-group found for ID "${key}".`,
+          "Run diviops_scf_field_group_list to see available field groups.",
+          { key },
+        );
       // For numeric IDs that don't resolve, wp-cli exits non-zero with
       // "Could not find the post with ID <n>" on stderr — surface as
       // not_found rather than the generic command_failed so callers can
@@ -4579,17 +4586,13 @@ registerLocalTool(
           result.failureKind === "exited" &&
           /Could not find the post with ID/i.test(stderr)
         ) {
-          withCode(
-            ErrorCodes.NOT_FOUND,
-            `No field-group found for ID "${key}".`,
-            "Run diviops_scf_field_group_list to see available field groups.",
-            { key },
-          );
+          missingGroup();
         }
         failScfCommand(result, args);
       }
+      let post;
       try {
-        return JSON.parse(result.stdout);
+        post = JSON.parse(result.stdout);
       } catch (e) {
         withCode(
           ErrorCodes.WP_ERROR,
@@ -4597,6 +4600,8 @@ registerLocalTool(
           "Inspect wp-cli's stdout for malformed output. Re-run with WP_CLI_DEBUG=1 in the env to surface PHP traceback.",
         );
       }
+      if (isNumericId && post?.post_type !== "acf-field-group") missingGroup();
+      return post;
     });
     return {
       content: [

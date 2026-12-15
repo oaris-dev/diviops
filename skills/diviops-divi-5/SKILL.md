@@ -334,6 +334,8 @@ Build post/product/CPT listing pages. See [module-formats.md](references/module-
 
 Manage headers, footers, and body templates per page/post type.
 
+**Draft layouts can be public.** On Divi 5.20.1, signed-out visitors saw both the header and footer of an assigned Theme Builder template even when both layouts were drafts. Stage header or footer changes on an unassigned template or a test site.
+
 Key points:
 - Templates use `et_template` post type with separate `et_header_layout` / `et_footer_layout` posts
 - Assignment via `_et_use_on` condition meta (e.g. `singular:post_type:page:id:243`)
