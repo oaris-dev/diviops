@@ -8,6 +8,10 @@ Divi is a registered trademark of Elegant Themes, Inc. DiviOps Agent is not affi
 
 > For external MCP clients, configure the [DiviOps MCP Server](../../../diviops-server/). The saved Slot preview inside the Divi Builder uses this plugin directly.
 
+## 1.5.59 release note
+
+- The dashboard now explains what you can do with the optional Pro add-on and links to details and pricing.
+
 ## 1.5.58 release note
 
 - Updated how DiviOps checks page background references and clears generated Divi files after edits for compatibility with WordPress Plugin Check.

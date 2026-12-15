@@ -3,7 +3,7 @@
  * Plugin Name: DiviOps Agent
  * Plugin URI: https://diviops.com/
  * Description: Connect your AI assistant to WordPress to build and maintain native Divi 5 sites. Requires the separate DiviOps MCP server.
- * Version: 1.5.58
+ * Version: 1.5.59
  * Author: oaris.de
  * Author URI: https://oaris.de
  * Text Domain: diviops-agent
@@ -80,7 +80,7 @@ class DiviOps_Agent {
 	 * Plugin version — surfaced in /handshake for self-diagnosis only;
 	 * server no longer gates on it (capability map is the gate).
 	 */
-	const VERSION = '1.5.58';
+	const VERSION = '1.5.59';
 
 	/**
 	 * Minimum MCP server version this plugin is compatible with.
@@ -2366,11 +2366,21 @@ class DiviOps_Agent {
 								<?php if ( $pro_version ) : ?>
 									<p><?php /* translators: %s: installed plugin version. */ echo esc_html( sprintf( __( 'Version %s', 'diviops-agent' ), $pro_version ) ); ?></p>
 								<?php endif; ?>
-								<p><?php echo esc_html( $pro_active ? __( 'Pro coverage slices and update/support licensing are managed separately.', 'diviops-agent' ) : __( 'Optional Pro workflows for supported product campaigns, design rollouts and selected-page SEO. Your first native Divi page stays Free.', 'diviops-agent' ) ); ?></p>
 								<?php if ( $pro_active ) : ?>
+									<p><?php esc_html_e( 'Pro coverage slices and update/support licensing are managed separately.', 'diviops-agent' ); ?></p>
 									<a href="<?php echo esc_url( $pro_url ); ?>"><?php esc_html_e( 'Manage Pro License', 'diviops-agent' ); ?></a>
 								<?php else : ?>
-									<a href="<?php echo esc_url( 'https://diviops.com/diviops-pro/' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Explore Pro workflows', 'diviops-agent' ); ?></a>
+									<p><?php esc_html_e( 'Optional paid add-on. Building and editing native Divi pages stays Free.', 'diviops-agent' ); ?></p>
+									<ul>
+										<li><strong><?php esc_html_e( 'Header and footer transfers', 'diviops-agent' ); ?></strong><br><?php esc_html_e( 'Apply a reviewed design from one site to an existing Theme Builder header or footer on another site.', 'diviops-agent' ); ?></li>
+										<li><strong><?php esc_html_e( 'SEO batches', 'diviops-agent' ); ?></strong><br><?php esc_html_e( 'With a supported SEO provider, review titles and descriptions for 1–20 selected published pages. Apply approved changes one page at a time.', 'diviops-agent' ); ?></li>
+										<li><strong><?php esc_html_e( 'Product campaigns', 'diviops-agent' ); ?></strong><br><?php esc_html_e( 'Connect a Divi campaign page to a supported product. Requires FluentCart, FluentCart Pro, the FluentCart Divi Modules add-on and compatible presets.', 'diviops-agent' ); ?></li>
+									</ul>
+									<p>
+										<a href="<?php echo esc_url( 'https://diviops.com/diviops-pro/' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'See what Pro does', 'diviops-agent' ); ?></a>
+										<span aria-hidden="true"> · </span>
+										<a href="<?php echo esc_url( 'https://diviops.com/pricing/' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'See pricing', 'diviops-agent' ); ?></a>
+									</p>
 								<?php endif; ?>
 							</div>
 							<div class="diviops-addon">
