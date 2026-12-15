@@ -58,6 +58,7 @@ import { optimizeSchema } from "./schema-optimizer.js";
 import { schemaModuleRoute } from "./schema-route.js";
 import { createWpCli } from "./wp-cli.js";
 import {
+  healthSite,
   META_INFO_CONFIG,
   META_PING_CONFIG,
   requestAbortSignal,
@@ -181,6 +182,7 @@ export type HandshakeState =
       // Normalized to null so meta_info always retains version keys when an
       // old or mixed plugin handshake omits the optional diagnostic.
       pluginVersion: string | null;
+      site?: ReturnType<typeof healthSite>;
       proVersion?: string;
       // ADR-003 / ADR-007 Pro-extension fields — present on `ok` only.
       // Free-only sites populate these as `false` / `{}` via wp-client
@@ -391,6 +393,7 @@ function buildMetaInfo() {
 
   return {
     brand: "DiviOps",
+    ...startupSite(),
     server: "diviops-mcp",
     server_version: SERVER_VERSION,
     version: SERVER_VERSION,
@@ -4149,7 +4152,7 @@ const scfTextValueInput = z.string().min(1).max(4096).regex(/^[^<>\x00-\x1f\x7f]
 registerPluginTool(
   "diviops_scf_text_value_update",
   {
-    description: "Update one existing applicable top-level SCF text value on an editable post. Free authoring; requires the scf_text_value_update plugin capability and active SCF exactly 6.9.4 or 6.9.5, not WP-CLI or Pro. Both versions are source-reviewed; bounded existing-text-field evidence covers both versions, including upgrade/native save/reopen on 6.9.5; not generic native-form equivalence. Exact expected_value precheck is not atomic CAS. Defaults to dry-run; preview before explicit apply. Single-line plain UTF-8 strings, at most 4096 bytes; empty, whitespace-only, literal 0, markup and control characters excluded in this initial contract. Calls field validation, not full native form-save validation. Provider hooks may transform values or have side effects. One update call with persisted value/reference readback; no snapshot backup, automatic rollback or retry. No definition, Divi binding/design or template writes. Error diagnostics omit values. Returns the standard envelope; stale state is scf.conflict, unchanged persisted state after an attempted change is scf.write_failed, unverified/changed readback is scf.mutation_uncertain.",
+    description: "Update one existing applicable top-level SCF text value on an editable post. Free authoring; requires the scf_text_value_update plugin capability and active SCF exactly 6.9.4, 6.9.5 or 6.9.11. No WP-CLI or Pro required. Both edit_post and edit_post_meta must pass. On 6.9.11 an unregistered field may return 403. Only the site owner can approve registration of a non-sensitive field name across a post type. Other permission rules still apply. Exact expected_value precheck is not atomic CAS. Defaults to dry-run; preview before explicit apply. Single-line plain UTF-8 strings, at most 4096 bytes; empty, whitespace-only, literal 0, markup and control characters excluded in this initial contract. Calls field validation, not full native form-save validation. Provider hooks may transform values or have side effects. One update call with persisted value/reference readback; no snapshot backup, automatic rollback or retry. No definition, Divi binding/design or template writes. Error diagnostics omit values. Returns the standard envelope; stale state is scf.conflict, unchanged persisted state after an attempted change is scf.write_failed, unverified/changed readback is scf.mutation_uncertain.",
     inputSchema: z.object({
       post_id: z.number().int().positive(),
       field_key: z.string().regex(/^field_[A-Za-z0-9_]+$/),
@@ -4613,6 +4616,11 @@ registerLocalTool(
 
 // ── Connection ──────────────────────────────────────────────────────
 
+function startupSite() {
+  if (handshakeState.kind === "ok" && handshakeState.site) return handshakeState.site;
+  return healthSite(undefined, "startup_handshake");
+}
+
 registerLocalTool(
   "diviops_meta_ping",
   {
@@ -4629,7 +4637,7 @@ registerLocalTool(
       if (!ping.ok) {
         withCode(ErrorCodes.WP_ERROR, ping.message);
       }
-      return { connected: true, message: ping.message };
+      return { connected: true, message: ping.message, ...startupSite() };
     });
     return {
       content: [
@@ -7961,6 +7969,7 @@ async function main() {
       kind: "ok",
       capabilities: hs.capabilities,
       pluginVersion: observedVersion(hs.plugin_version),
+      site: healthSite(hs.site_url, "startup_handshake"),
       proVersion: hs.pro_version,
       proActive: hs.pro_active === true,
       availableTargets: hs.available_targets ?? {},

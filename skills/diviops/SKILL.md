@@ -85,6 +85,8 @@ Codifying `<ns>.not_configured` (gate) + `<ns>.command_failed` (runtime) as dist
 
 ## Capability handshake
 
+Before editing, compare `data.site_url` from `diviops_meta_ping` or `diviops_meta_info` with the intended site. `data.site_url_source` identifies the startup snapshot (`startup_handshake`) or the per-call launcher check (`launcher_handshake`). Credentials, query and fragment are omitted. A live ping can succeed even if the startup handshake failed. If the URL is null (`unavailable`), missing or unexpected, stop and confirm the target before writing. Reconnect after switching sites.
+
 On MCP session start the server pings the plugin and receives a handshake payload that names which target plugins are present, which modules the user has activated, and which per-tool capabilities the plugin advertises. The server uses this to (a) gate tool registration so unsupported tools don't appear at all, and (b) gate coverage-slice skill activation so the right slice (Divi page authoring vs SCF vs FluentCart vs …) routes.
 
 In regular npm/stdio sessions, `diviops_meta_info` reports a successful immutable startup snapshot and labels it in `startup_capture` with a non-secret timestamp, exact coverage, and reconnect guidance. A failed startup observation reports `startup_unavailable` with a bounded reason class and no covered target evidence. Plugin, theme, or target changes require reconnecting or restarting MCP before successful `meta_info` evidence, registered tools, and capability gates can be treated as current. Live read tools such as `diviops_fc_status` are separate current observations and do not refresh the startup registry. Launcher health mode is different by design: its two health tools retain their per-call target-observation contract.

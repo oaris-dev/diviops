@@ -35,7 +35,7 @@ Install the Free plugin and create an Application Password below, then follow on
 | Client | Connect WordPress | Load the authoring skill | Continue |
 |---|---|---|---|
 | Claude Code | [Terminal command](#claude-code) | [Marketplace or one owned directory](#claude-code--existing-plugin-or-directory-installation) | Restart/open a fresh session, then [verify](#step-4-verify-registration) |
-| Codex | [Local TOML configuration](#codex) | [Copy bundled skills](#codex-skills) | Restart/open a fresh session, then [verify](#step-4-verify-registration) |
+| Codex | [Local TOML configuration](#codex) | [Codex CLI on macOS](#codex-skills) | Restart/open a fresh session, then [verify](#step-4-verify-registration) |
 | Claude Desktop chat | [Local JSON configuration](#claude-desktop-json) | [Upload the complete Free builder ZIP](#claude-desktop-chat--upload-the-free-skill-zip) | Restart Desktop/open a fresh chat, then [verify](#step-4-verify-registration) |
 
 These terminal examples use macOS/Linux shell syntax. Windows/PowerShell and WSL
@@ -316,29 +316,61 @@ Pro packages include additional slice skills such as `diviops-fluentcart` and `d
 
 <a id="codex-skills"></a>
 
-**Codex — copy bundled skills into one owned skill directory** (requires a local repo clone from Option B, or an extracted DiviOps distribution containing `skills/`). For a new user-wide installation, current [Codex documentation](https://developers.openai.com/codex/skills) specifies `~/.agents/skills`. The following commands assume the bundled destination directories are absent:
+**Codex CLI on macOS**
+
+First time? Run this in Terminal. Already have DiviOps in Codex? Read 'Existing installation' below first.
+
+Using Pro? This command installs the Free skills only. Use 'Manual install' below from your Pro package.
+
+```bash
+codex plugin marketplace add oaris-dev/diviops && codex plugin add divi-5-builder@diviops
+```
+
+**Check the installation** — Run `codex plugin list --json` and check that `divi-5-builder@diviops` is enabled. In a fresh session, confirm `divi-5-builder:diviops` and `divi-5-builder:diviops-divi-5` each appear once. Ask Codex to read the primer and the builder's `references/module-formats.md` before editing.
+
+This command uses Git and installs the public skills. Configure MCP separately. Tested with Codex CLI 0.177.4 on macOS. Codex desktop, Windows and Linux are untested.
+
+**Existing installation**
+
+```bash
+codex plugin marketplace list
+codex plugin list --json
+```
+
+Check the source of `diviops` before making changes. The public and private distributions share the same marketplace and plugin names. A different Git source blocks the public command. A local directory can be silently replaced. Keep private, local, pinned or unknown sources in place. Use the update command below only for an unpinned public Git installation from `oaris-dev/diviops`.
+
+Check both `~/.codex/skills` and `~/.agents/skills`. Move confirmed manual copies of `diviops`, `diviops-divi-5`, `diviops-fluentcart`, `diviops-scf` and the former `divi-5-builder` outside all skill directories. Keep separate backups of each copy and any edits. Leaving copies in place can load duplicate instructions.
+
+**Update** — Refresh the public marketplace, reinstall the plugin and repeat the check above.
+
+```bash
+codex plugin marketplace upgrade diviops && codex plugin add divi-5-builder@diviops
+```
+
+**Uninstall** — Remove the plugin first. Run the second command only if you no longer use the marketplace.
+
+```bash
+codex plugin remove divi-5-builder@diviops
+codex plugin marketplace remove diviops
+```
+
+**Manual install**
+
+- Free includes two skills. You get the `diviops` primer and `diviops-divi-5` with Free Builder references.
+- Pro includes four skills. You get the same primer and `diviops-divi-5` with full Pro Builder references, plus `diviops-fluentcart` and `diviops-scf`.
+
+Open your extracted package in a Bash-compatible shell. Run the commands only if none of its skill folders exist in the destination and no plugin copy is active. If you have an older copy, follow 'Existing installation' above first.
 
 ```bash
 mkdir -p "$HOME/.agents/skills"
-cp -R /path/to/diviops/skills/* "$HOME/.agents/skills/"
+cp -R skills/. "$HOME/.agents/skills/"
 ```
 
-For existing installations (including earlier `~/.codex/skills` copies), inspect
-which copy your client actually loads before replacing or relocating anything.
-Apply the replacement procedure below to each selected bundled skill; do not
-merge-copy over local changes or create duplicates across discovery roots.
+On Windows you can also copy everything inside `skills` into `%USERPROFILE%\.agents\skills` in File Explorer under the same conditions.
 
-Restart Codex after copying skills. Verify with:
-```
-What skills do you have?
-```
-You should see `diviops-divi-5` and any bundled DiviOps slice skills you installed. Ask the client to read the builder's `references/module-formats.md` and the bundled `diviops` primer before writing. If either is unavailable, stop and resolve the installation.
+Restart Codex and verify each skill listed for your package appears once without a plugin prefix. To update, move the old folders outside discovery roots before copying new ones. To uninstall, move the manual folders out and restart. WordPress and npm updates leave these copies unchanged.
 
-Codex manual skills are not updated by npm, WordPress, or Claude plugin updates;
-replace the copied directory from the new distribution and restart Codex. For
-Claude Desktop chat, use the ZIP upload instructions above. Other MCP clients
-need their own supported skill mechanism; otherwise treat them as read-only
-for Divi authoring.
+For Claude Desktop chat, use the ZIP upload instructions above. Other MCP clients need their own supported skill mechanism. Without one, treat them as read-only for Divi authoring.
 
 ### Replacing an existing builder skill
 
@@ -409,6 +441,32 @@ in WordPress/Divi. Publishing is a later explicit decision.
 The Free path above does not require a Pro purchase, Visuals, WP-CLI passthrough
 or a design-system bootstrap. These sections retain their separate setup and
 permission requirements. Free/Pro scope lives in the [distribution README](README.md).
+
+### SCF field permissions
+
+The Free text writer supports Secure Custom Fields 6.9.4, 6.9.5 and 6.9.11. Preview and apply both require permission to edit the post and its specific metadata. On 6.9.11, SCF normally blocks generic metadata edits to unregistered SCF fields. A 403 can also come from another permission rule. Stop and ask the site owner to review access.
+
+**Owner opt-in for non-sensitive fields only.** An agent must never add this registration without the site owner's explicit approval. DiviOps never registers fields. The owner can put this example in their own site plugin after checking for existing registrations and access rules.
+
+```php
+<?php
+add_action( 'init', static function () {
+    register_post_meta( 'page', 'course_summary', [
+        'type'         => 'string',
+        'single'       => true,
+        'show_in_rest' => false,
+        'auth_callback' => static function ( $allowed, $key, $post_id, $user_id ) {
+            return user_can( $user_id, 'edit_post', $post_id );
+        },
+    ] );
+} );
+```
+
+Use the stored field **name** (`course_summary`) for registration. The writer still takes the SCF **field key** (`field_…`). The example applies to **every page** using that name. Changing `page` to another post type applies it to every post of that type. Anyone who can edit a given post can then potentially add, change or delete that metadata. Independent permission restrictions still apply.
+
+This permission also affects the WordPress Custom Fields box when available, XML-RPC when enabled and other integrations that check metadata permissions. Those paths may skip SCF validation and DiviOps safeguards. `show_in_rest` set to `false` keeps the name out of the standard REST meta schema. It does not restrict access to DiviOps alone.
+
+Preview again after an approved change. If access is still refused, stop. To withdraw the opt-in, the owner can remove their registration and verify access again. Removing it does not undo earlier edits.
 
 ### Purchased Pro: install the Pro plugin too
 
@@ -721,7 +779,7 @@ Each registration is independent — different site, different credentials, diff
 1. `diviops-agent.zip` installed in their WordPress site
 2. For Pro seats, `diviops-agent-pro.zip` installed and activated with their license key
 3. `claude mcp add ... npx -y --package @diviops/mcp-server diviops-mcp` with their own `WP_URL`, `WP_USER`, `WP_APP_PASSWORD`
-4. The bundled skills via `claude plugin marketplace add oaris-dev/diviops` followed by `claude plugin install divi-5-builder@diviops`, or by copying `skills/*` into their Codex skill directory
+4. The bundled skills via `claude plugin marketplace add oaris-dev/diviops` followed by `claude plugin install divi-5-builder@diviops`, or the [Codex CLI installation on macOS](#codex-skills)
 
 No source build is needed. Manual skill copies need a downloaded/extracted distribution or clone.
 

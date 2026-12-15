@@ -52,7 +52,15 @@ trait DiviOps_Agent_SCF {
 			return self::envelope_error( 'scf.unsupported_field', 'An existing unconditional, editable top-level text field is required.', null, 422 );
 		}
 		if ( ! current_user_can( 'edit_post_meta', $post_id, $field['name'] ) ) {
-			return self::envelope_error( 'scf.forbidden', 'Editing this field is not permitted.', null, 403 );
+			$hint = null;
+			// WordPress reports the combined decision, not which rule denied access.
+			if ( '6.9.11' === acf_get_setting( 'version' )
+				&& ! registered_meta_key_exists( 'post', $field['name'], $post->post_type )
+				&& ! registered_meta_key_exists( 'post', $field['name'] )
+				&& ! is_protected_meta( $field['name'], 'post' ) ) {
+				$hint = 'For a non-sensitive field, the site owner can opt in by registering its name for this post type. Other restrictions still apply. See https://github.com/oaris-dev/diviops/blob/main/SETUP.md#scf-field-permissions';
+			}
+			return self::envelope_error( 'scf.forbidden', 'Editing this field is not permitted.', $hint, 403 );
 		}
 		$group = acf_get_field_group( $field['parent'] ?? 0 );
 		if ( ! is_array( $group ) || empty( $field['parent'] ) || empty( $group['active'] )

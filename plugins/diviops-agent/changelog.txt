@@ -9,6 +9,10 @@ Policy:
 - Keep entries customer-facing. Avoid internal issue numbers unless they are needed to explain a user-visible change.
 - Do not include secrets, credentials, customer data, or environment-specific URLs.
 
+## 1.5.60
+
+- The text writer now supports Secure Custom Fields (SCF) 6.9.11. The site owner must first [allow the field](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#scf-field-permissions). This applies to every post of that type. Use it only for non-sensitive fields.
+
 ## 1.5.59
 
 - The dashboard now explains what you can do with the optional Pro add-on and links to details and pricing.

@@ -89,7 +89,9 @@ The server exposes **102 always-on tools** across the categories below. Each cat
 from the existing SCF CLI schema tools. It previews by default and updates one
 existing applicable top-level text field on an editable post, with exact expected
 value, field validation and persisted value/reference readback. It supports exactly
-SCF 6.9.4 and 6.9.5. The 6.9.5 extension shipped in Free 1.5.44 (GitHub v1.5.86).
+SCF 6.9.4, 6.9.5 and 6.9.11. Both `edit_post` and `edit_post_meta` must pass.
+On 6.9.11 the site owner must first [allow the field](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#scf-field-permissions). This applies to the whole post type. Use it only for non-sensitive fields.
+Other permission rules still apply. The 6.9.5 extension shipped in Free 1.5.44 (GitHub v1.5.86).
 Separate bounded verification passed the 6.9.4 → 6.9.5 upgrade, one text-field
 write, native save/reopen and restoration. It requires
 the precise Free plugin capability, not Pro or WP-CLI. Empty/literal-"0", multiline,
@@ -99,6 +101,8 @@ for exact inputs and failure semantics. No full native-form equivalence, atomic
 CAS, SCF snapshot backup or automatic rollback/retry. These provider fixtures do not qualify another runtime. The exact Free 1.5.44
 ZIP separately passed its Free-alone package gate; see the
 [verification matrix](../docs/provider-support-evidence-29.md).
+
+Before editing, compare `data.site_url` from `diviops_meta_ping` or `diviops_meta_info` with the intended site. `data.site_url_source` identifies the startup snapshot (`startup_handshake`) or the per-call launcher check (`launcher_handshake`). Credentials, query and fragment are omitted. A live ping can succeed even if the startup handshake failed. If the URL is null (`unavailable`), missing or unexpected, stop and confirm the target before writing. Reconnect after switching sites.
 
 Use `diviops_meta_info` as the S0 preflight before dogfooding or product work. It returns `server_version`, a numeric `tool_count`, a `tools` catalog summary (`registered_total`, always-on count, Pro possible/registered counts by target), `plugins` version records for `diviops-agent`, `diviops-agent-pro`, FluentCart, and FluentCart Pro when available, plus the existing handshake and slice state. In regular npm/stdio sessions, successfully observed plugin, module, capability, and registered-tool fields are the immutable handshake snapshot that built the session catalog. The additive `startup_capture` record supplies its non-secret timestamp, exact covered evidence, independent-component compatibility rule, and deterministic reconnect guidance. A failed handshake instead reports `startup_unavailable`, a bounded `startup_handshake_failed` reason class, and no covered target evidence. After a supported plugin, theme, or target change, reconnect or restart MCP before treating `meta_info`, the registered tools, or capability gates as current. Live read tools such as `diviops_fc_status` remain separate current observations; they do not rewrite startup registry truth.
 
@@ -520,6 +524,12 @@ Common quick fixes — full reference in [troubleshooting.md](../docs/troublesho
 - For published server versions, run `npm view @diviops/mcp-server versions --json`. [npm registry metadata](https://registry.npmjs.org/@diviops%2fmcp-server)
 - For plugin and skill updates shipped alongside the server, see the [public distribution releases](https://github.com/oaris-dev/diviops/releases).
 - The [archive through MCP 1.5.77](https://github.com/oaris-dev/diviops/blob/v1.5.95/diviops-server/README.md#mcp-1577-release-note) preserves the original version notes and their qualification limits. The 1.5.67 note refers to the [WP-CLI command tiers](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#wp-cli-security).
+
+### MCP 1.5.85 release note
+
+Use `diviops_meta_ping` or `diviops_meta_info` to see which WordPress site is connected before you make changes. If the site address is unavailable, reconnect and check again.
+
+On macOS, you can [install the Free skills in Codex CLI](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#codex-skills) with one command. If you use Pro, follow **Manual install** in your Pro package to get all four skills and the full Builder references.
 
 ### MCP 1.5.84 release note
 

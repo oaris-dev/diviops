@@ -4,9 +4,15 @@
 
 The WordPress companion plugin for `@diviops/mcp-server`. Pairs with the MCP server to expose Divi 5 page authoring, SCF management, CPT/post population, data model introspection, and site auditing as `/diviops/v1/*` REST endpoints behind Application Password auth.
 
+The Free SCF text writer supports exactly 6.9.4, 6.9.5 and 6.9.11. On 6.9.11, an unregistered field may return 403. Review [SCF field permissions](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#scf-field-permissions) with the site owner before any registration.
+
 Divi is a registered trademark of Elegant Themes, Inc. DiviOps Agent is not affiliated with or endorsed by Elegant Themes.
 
 > For external MCP clients, configure the [DiviOps MCP Server](../../../diviops-server/). The saved Slot preview inside the Divi Builder uses this plugin directly.
+
+## 1.5.60 release note
+
+- The text writer now supports Secure Custom Fields (SCF) 6.9.11. The site owner must first [allow the field](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#scf-field-permissions). This applies to every post of that type. Use it only for non-sensitive fields.
 
 ## 1.5.59 release note
 
