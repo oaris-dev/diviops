@@ -3,7 +3,7 @@ Contributors: diviops
 Tags: divi, mcp, ai, rest-api, site-builder
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 1.5.60
+Stable tag: 1.5.61
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -123,6 +123,11 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 4. The Free dashboard shows setup steps, installed components and what the optional Pro add-on offers.
 
 == Changelog ==
+
+= 1.5.61 =
+
+* New presets use a date format that Divi’s own MCP accepts. On Divi 5.21 and later, Divi handles price filter permissions. DiviOps keeps its workaround for Divi 5.10 through 5.20.
+* Presets created by earlier DiviOps versions may store their dates in a number format that Divi's own MCP does not accept. This can block preset edits through Divi's MCP for that module type. Your presets and pages are not damaged. New presets are not affected.
 
 = 1.5.60 =
 
@@ -424,6 +429,10 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 * Keeps `Stable tag` aligned with the plugin header version.
 
 == Upgrade Notice ==
+
+= 1.5.61 =
+
+Update to save new presets in a format Divi’s MCP accepts. Older presets are unchanged. See the changelog if a module type still refuses preset edits.
 
 = 1.5.60 =
 

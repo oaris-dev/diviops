@@ -10,6 +10,11 @@ Divi is a registered trademark of Elegant Themes, Inc. DiviOps Agent is not affi
 
 > For external MCP clients, configure the [DiviOps MCP Server](../../../diviops-server/). The saved Slot preview inside the Divi Builder uses this plugin directly.
 
+## 1.5.61 release note
+
+- New presets use a date format that Divi’s own MCP accepts. On Divi 5.21 and later, Divi handles price filter permissions. DiviOps keeps its workaround for Divi 5.10 through 5.20.
+- Presets created by earlier DiviOps versions may store their dates in a number format that Divi's own MCP does not accept. This can block preset edits through Divi's MCP for that module type. Your presets and pages are not damaged. New presets are not affected.
+
 ## 1.5.60 release note
 
 - The text writer now supports Secure Custom Fields (SCF) 6.9.11. The site owner must first [allow the field](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#scf-field-permissions). This applies to every post of that type. Use it only for non-sensitive fields.

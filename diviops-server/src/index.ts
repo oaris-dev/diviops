@@ -8025,7 +8025,7 @@ async function main() {
   finalizedRegistry.install(server);
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  console.error("Divi MCP Server running on stdio");
+  console.error("DiviOps MCP server running on stdio");
 }
 
 function isDirectEntryPoint(): boolean {

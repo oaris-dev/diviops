@@ -417,7 +417,7 @@ tiers remain unchanged.
 
 > Generated mechanically by `diviops-server/scripts/regen-module-formats.mjs` from `diviops_schema_get_module` dump-all output. Each module block lives between `BEGIN GENERATED:module:divi/<slug>` / `END GENERATED:module:divi/<slug>` HTML-comment sentinels (see `diviops-server/CONTRIBUTING.md` for the full convention). Do **not** edit between sentinels — edits are clobbered on regen.
 
-> Generated against Divi `5.20.1`, schema `6b6dfc0a6c16…`.
+> Generated against Divi `5.21.0`, schema `2b76be75e177…`.
 
 The schema index lists the available paths. Where a path differs from observed Visual Builder behavior, follow the verified guidance above.
 
@@ -512,6 +512,8 @@ The schema index lists the available paths. Where a path differs from observed V
 - **email** — _(no decoration groups)_ _(+innerContent, +advanced)_
 - **field** — _(no decoration groups)_ _(+advanced)_
 - **localVariableModes** — _(no decoration groups)_
+- **messageError** — `messageError.decoration.background`, `messageError.decoration.bodyFont`, `messageError.decoration.border`
+- **messageSuccess** — `messageSuccess.decoration.background`, `messageSuccess.decoration.bodyFont`, `messageSuccess.decoration.border`
 - **module** — `module.decoration.animation`, `module.decoration.attributes`, `module.decoration.background`, `module.decoration.border`, `module.decoration.boxShadow`, `module.decoration.conditions`, `module.decoration.disabledOn`, `module.decoration.filters`, `module.decoration.interactions`, `module.decoration.layout`, `module.decoration.order`, `module.decoration.overflow`, `module.decoration.position`, `module.decoration.scroll`, `module.decoration.sizing`, `module.decoration.spacing`, `module.decoration.sticky`, `module.decoration.transform`, `module.decoration.transition`, `module.decoration.zIndex` _(+advanced)_
 - **radio** — _(no decoration groups)_ _(+advanced)_
 - **redirect** — _(no decoration groups)_ _(+innerContent, +advanced)_

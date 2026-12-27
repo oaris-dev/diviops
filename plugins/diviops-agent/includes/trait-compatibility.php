@@ -13,9 +13,9 @@ trait DiviOps_Agent_Compatibility {
 	/**
 	 * Replace only Divi's verified broken product-price permission callback.
 	 *
-	 * Divi 5.10.0 and 5.10.1 call a missing UserRole::can_edit_posts()
-	 * method. The exact handler and runtime signature checks make this repair
-	 * self-retiring when Divi adds that method or changes the route callback.
+	 * Divi 5.10.0 through 5.20.x call a missing UserRole::can_edit_posts()
+	 * method. Divi 5.21.0 checks edit_posts directly under the same callback
+	 * name, so the missing helper alone cannot identify the broken versions.
 	 *
 	 * @param array $endpoints WordPress REST endpoint map.
 	 * @return array
@@ -122,7 +122,7 @@ trait DiviOps_Agent_Compatibility {
 	 */
 	private static function needs_divi_post_filter_price_permission_repair() {
 		$version = self::divi_runtime_version_for_compatibility();
-		if ( '' === $version || version_compare( $version, '5.10.0', '<' ) ) {
+		if ( '' === $version || version_compare( $version, '5.10.0', '<' ) || version_compare( $version, '5.21.0', '>=' ) ) {
 			return false;
 		}
 

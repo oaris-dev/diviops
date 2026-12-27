@@ -27,7 +27,7 @@ export function healthSite(raw: unknown, source: "startup_handshake" | "launcher
 
 export const META_PING_CONFIG = {
   description:
-    "Test the connection to the WordPress site and verify the Divi MCP plugin is active. Returns the standardized envelope { ok, data?, error: { code, message, hint? } }; success payload is { connected: true, message: \"Connected to Divi <version>\", site_url, site_url_source }. site_url excludes credentials, query and fragment. Its source is startup_handshake (stdio), launcher_handshake (per call), or unavailable (null URL). A connection failure surfaces as { ok: false, error: { code: 'wp_error', message } } with the underlying transport message preserved.",
+    "Check the WordPress connection and confirm that DiviOps Agent is active. Returns the standardized envelope { ok, data?, error: { code, message, hint? } }; success payload is { connected: true, message: \"Connected to Divi <version>\", site_url, site_url_source }. site_url excludes credentials, query and fragment. Its source is startup_handshake (stdio), launcher_handshake (per call), or unavailable (null URL). A connection failure surfaces as { ok: false, error: { code: 'wp_error', message } } with the underlying transport message preserved.",
   annotations: { readOnlyHint: true, idempotentHint: true },
   _meta: { idempotent: "true" },
 } as const;

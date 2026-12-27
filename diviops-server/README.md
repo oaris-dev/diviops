@@ -525,6 +525,10 @@ Common quick fixes — full reference in [troubleshooting.md](../docs/troublesho
 - For plugin and skill updates shipped alongside the server, see the [public distribution releases](https://github.com/oaris-dev/diviops/releases).
 - The [archive through MCP 1.5.77](https://github.com/oaris-dev/diviops/blob/v1.5.95/diviops-server/README.md#mcp-1577-release-note) preserves the original version notes and their qualification limits. The 1.5.67 note refers to the [WP-CLI command tiers](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#wp-cli-security).
 
+### MCP 1.5.86 release note
+
+Startup and connection messages now identify the DiviOps MCP server. Your connection settings and tool names stay the same.
+
 ### MCP 1.5.85 release note
 
 Use `diviops_meta_ping` or `diviops_meta_info` to see which WordPress site is connected before you make changes. If the site address is unavailable, reconnect and check again.

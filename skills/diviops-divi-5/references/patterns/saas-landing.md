@@ -1,128 +1,46 @@
-# Pattern: SaaS Landing Page
+# SaaS landing page
 
-A dark-theme, conversion-focused landing page with 6 sections.
+Use the customer's brief, existing brand and real product material. Start with
+the problem a visitor needs to solve. Choose the next action and confirm its
+destination. Use only the sections that help explain that decision.
 
 ## Section Structure
 
-```
-1. Hero          — eyebrow + H1 + subtitle + 2 CTAs + social proof
-2. Features      — eyebrow + H2 + 3-column icon cards (Group flex)
-3. Split         — terminal/code card (left) + benefits list (right)
-4. Stats         — 3 animated number counters in flex row
-5. Reviews       — eyebrow + H2 + 3 review cards (Group flex)
-6. Final CTA     — H2 + subtitle + divider + 2 CTAs
-```
-
-## Module counts
-- 6 sections, 8 rows, 8 columns
-- 27 text modules, 8 headings, 4 buttons, 3 icons, 3 number counters, 1 divider
-- 18 groups (flex containers for cards, rows, CTAs)
-- ~54 modules total
+- **Opening.** State the outcome in one H1. Add supporting copy or a product
+  view if it clarifies the promise. Keep one primary action clear. Offer a
+  second route only when a distinct audience needs it.
+- **Demonstration.** Show an actual workflow using a native Image and Text
+  pair or a sequence of short steps. Preserve their reading order on phones.
+- **Comparison.** If the brief asks for equal alternatives, use the
+  [Group flex recipe](../design-guide.md#3-column-card-grid). For one
+  important capability, give it space rather than manufacturing extra cards.
+- **Evidence.** Use only approved material. Omit missing figures, testimonials,
+  logos and ratings. Ask for supporting material when the brief requires it.
+- **Next action.** Repeat the primary action only if it helps after a long
+  explanation. Verify the destination and focus state.
 
 ## Animation pattern
-- **Hero**: stagger per element — eyebrow (0ms) → heading (200ms) → subtitle (400ms) → CTAs (600ms) → social proof (800ms). Style: `fade`, not `slide` (avoids white flash before bg loads)
-- **Feature cards**: `slide-bottom` with 0/200/400ms delays, `intensity.slide: "15%"`
-- **Split section**: opposing directions — left card `slide-left`, right content `slide-right`
-- **Stats**: `fade` with 0/150/300ms delays
-- **Reviews**: `slide-bottom` with 0/200/400ms
-- **Final CTA**: `fade` only
-- **Reduced motion**: Divi respects the OS `prefers-reduced-motion` setting. Animations are automatically reduced/disabled for users who enable it — no extra configuration needed.
 
-## Section blueprints
+Start static. For requested motion, use the [stagger recipe](../design-guide.md#animation-staggering)
+selectively. Do not assume Divi automatically honors `prefers-reduced-motion`
+for every module, custom animation, video or marquee. Check the rendered
+result with the preference on and off in an authorized preview. Keep essential
+content visible and controls usable. For custom CSS, start static and enable
+movement only inside `@media (prefers-reduced-motion: no-preference)`.
+Provide pause controls for continuous movement or keep it static.
 
-### 1. Hero
-```
-Section (bg: dark, padding: 120px top/bottom, NO section animation)
-└── Row (maxWidth: 800px, centered)
-    └── Column
-        ├── Text [eyebrow] — uppercase, small, primary color, letter-spacing 3px
-        ├── Heading [H1] — groupPreset: oa Heading H1, white color override
-        ├── Text [subtitle] — groupPreset: oa Text Big, muted color
-        ├── Group [CTAs] — flex row, gap 16px, phone: column
-        │   ├── Button [primary] — solid bg, white text, rounded
-        │   └── Button [ghost] — transparent bg, subtle border
-        └── Group [social proof] — flex row, center, gap 8px
-            ├── Text [stars] — ⭐⭐⭐⭐⭐
-            └── Text [metrics] — small, muted
-```
+## Native layout recipes
 
-### 2. Features (3-column cards)
-```
-Section (bg: slightly lighter dark, padding: 100px)
-├── Row (centered)
-│   └── Column
-│       ├── Text [eyebrow] — "FEATURES"
-│       └── Heading [H2] — groupPreset: oa Heading H2
-└── Row
-    └── Column
-        └── Group [card row] — flex row, gap 3.5%, wrap, phone: column
-            ├── Group [card] — flexType 8_24, glass bg, rounded, padding, flex column
-            │   ├── Icon — primary color, bg tint, rounded badge
-            │   ├── Heading [H3] — white, 20px
-            │   └── Text — muted, 15px
-            ├── Group [card] — same structure, delay 200ms
-            └── Group [card] — same structure, delay 400ms
-```
+Use Section → Row → Column for the outer structure. In a requested split,
+use a Group with `module.decoration.layout.desktop.value.flexDirection` set
+to `row`, then `column` on phone. Let the content determine the widths.
+For a requested code demonstration, a split can pair a monospace Text module
+with a native benefit list. Two balanced child Groups can use `12_24` each
+and `24_24` on phone. Preserve code whitespace and check long lines.
 
-### 3. Split (code + benefits)
-```
-Section (bg: dark, padding: 100px)
-└── Row
-    └── Column
-        └── Group [split row] — flex row, gap 48px, phone: column
-            ├── Group [terminal card] — flexType 12_24, dark bg, rounded, monospace
-            │   └── Text — Roboto Mono, pre whitespace via CSS
-            └── Group [benefits] — flexType 12_24, flex column
-                ├── Text [eyebrow]
-                ├── Heading [H2]
-                ├── Group [benefit] — flex row, gap 12px
-                │   ├── Text [✅]
-                │   └── Text [description]
-                ├── Group [benefit] — same
-                └── Group [benefit] — same
-```
-
-### 4. Stats
-```
-Section (bg: gradient or accent, padding: 80px)
-└── Row
-    └── Column
-        └── Group [stats row] — flex row, justify center, gap 64px, phone: column
-            ├── Number Counter — large number, label below
-            ├── Number Counter — delay 150ms
-            └── Number Counter — delay 300ms
-```
-
-### 5. Reviews (3-column cards)
-```
-Section (bg: dark, padding: 100px)
-├── Row
-│   └── Column
-│       ├── Text [eyebrow] — "REVIEWS"
-│       └── Heading [H2]
-└── Row
-    └── Column
-        └── Group [review row] — flex row, gap 3.5%, phone: column
-            ├── Group [review card] — flexType 8_24, glass bg, padding, flex column
-            │   ├── Text [stars] — ⭐⭐⭐⭐⭐
-            │   ├── Text [quote] — italic, muted
-            │   └── Text [author] — small, primary color
-            ├── Group [review card] — delay 200ms
-            └── Group [review card] — delay 400ms
-```
-
-### 6. Final CTA
-```
-Section (bg: gradient primary→secondary, padding: 100px)
-└── Row (maxWidth: 800px)
-    └── Column — centered text
-        ├── Heading [H2] — white
-        ├── Text — muted white
-        ├── Divider — accent color, short width
-        └── Group [CTAs] — flex row, center, gap 16px
-            ├── Button [primary] — white bg, dark text (inverted)
-            └── Button [ghost] — transparent, white border
-```
+For a requested glass card, counter or gradient, see the
+[design guide](../design-guide.md). Keep the site's approved palette and
+use a Text paragraph for a genuinely useful category label.
 
 ## Using with presets
 
@@ -136,15 +54,5 @@ Use preset references only for audited shared roles under [the consumption conve
 "groupPreset": {"designText": {"presetId": ["<text-standard>"], "groupName": "divi/font-body"}}
 ```
 
-Override only what's unique per instance: color, animation delay, content.
-
-## Customization points
-
-Replace these to adapt the pattern for any SaaS product:
-- **Hero**: H1 text, subtitle, CTA labels, social proof metrics
-- **Features**: 3 card titles + descriptions + icons
-- **Split**: code/demo content, 3 benefit descriptions
-- **Stats**: 3 numbers + labels
-- **Reviews**: 3 quotes + names + roles
-- **CTA**: heading, subtitle, button labels
-- **Colors**: swap primary/secondary in the design tokens
+Override only the values that the brief changes. Check the finished page at
+desktop and phone widths, including text wrapping, media and every real link.

@@ -2148,6 +2148,11 @@ trait DiviOps_Agent_Preset {
 			}
 		}
 
+		// Native Divi MCP requires integer milliseconds on every item in the family.
+		if ( PHP_INT_SIZE < 8 ) {
+			return self::envelope_error( 'unsupported_platform', 'Preset timestamps require 64-bit PHP.', 'Use a 64-bit PHP runtime.', 400 );
+		}
+
 		if ( $dry_run ) {
 			$existing_count = count( $existing );
 			$prev_default   = $bucket_info['default'] ?? '';
@@ -2178,7 +2183,7 @@ trait DiviOps_Agent_Preset {
 		}
 
 		$uid = wp_generate_uuid4();
-		$now = round( microtime( true ) * 1000 );
+		$now = (int) round( microtime( true ) * 1000 );
 
 		// Write all three attribute buckets in parallel to match VB save semantics.
 		// See preset_update for the full Pass A / Pass B architecture note; the short

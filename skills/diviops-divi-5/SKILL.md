@@ -124,14 +124,21 @@ pending; optional checks are not completion blockers. Never imply that an
 unperformed check passed. The design recipes below are not a mandate to add
 animations, hover effects or other design changes to a routine edit.
 - **Designer -> Builder -> Reviewer:** Use the [authoring review handoff](references/design-guide.md#authoring-review-handoff) for approved-page comparison, cumulative section spacing, repeated component rhythm and actual link states. These are portable sequential roles, not a required model/runtime; structural validation and persisted readback do not establish visual acceptance. This guidance applies to Free native authoring too.
-- **Entrance animations** on visible modules (`fade`/`slide` with staggered `delay`: 0ms, 150ms, 300ms, 450ms)
-- **Hover states** on cards, buttons, icons (use `desktop.hover` format)
+- For new pages and substantial redesigns, record a short brief before building and arrange an independent desktop and phone review of the saved page. Follow the [brief and screenshot review](references/design-guide.md#brief-and-screenshot-review). For a targeted fix, keep the existing design and check the affected area at both widths.
+
+- **Build with native Divi controls first.** Keep layout, colors, spacing, typography and content editable in Visual Builder. For an effect Divi cannot express, keep any necessary CSS scoped to the module and saved with the page. Tell the owner what it controls and where to edit it. See [gutters, cards and page styling](references/design-guide.md#gutters-cards-and-page-styling).
+- **Before saving new block markup**, omit unused empty objects and null attributes, including unused breakpoints. Preserve meaningful values and unrelated saved attributes. If readback differs, stop and investigate the exact path before another write.
+- **Check the saved result at full size.** Text touching a viewport or card edge is a critical defect. Fix it and verify both widths. Check for touching headline letters and oversized phone images too.
+
+- **Follow the customer's brief and existing brand first.** Reuse approved type, spacing, imagery and components. If a new request conflicts with an established choice, confirm the exception. Template examples never settle that decision.
+- **Choose a layout from the content.** Give the main task priority. Use a comparison row for comparable items, a sequence for steps, and a single feature for one important result. Equal cards, glass surfaces, gradient heroes and uppercase labels are optional treatments, never a package to apply by default.
+- **Use motion only when requested or supported by the brand.** Start static. Preserve visible keyboard focus and meaningful feedback. A hover treatment belongs on a real interaction and must work without a pointer. Verify reduced motion on the rendered page.
+- **Use only approved evidence.** Omit unsupplied testimonials, ratings, prices and statistics. Ask for the missing material if it is central to the brief. Never publish stand-ins.
 - **Responsive overrides** (tablet/phone: padding, font sizes, `flexDirection: column`)
 - **Visual mobile check** for Group/card grids *(verified 2026-05-28)* — validation passing only proves block shape, not phone-safe stacking
 - **Icon glyph-coverage check** *(verified 2026-06-04)* — confirm icons paint the *correct glyph*, not a tofu/missing-glyph box. A tofu box has width too, so `width > 0` ≠ correct glyph. On the live frontend: (a) the icon webfont is in `document.fonts` as `loaded` (native `divi/icon` triggers the FontAwesome enqueue — a bare `font-family:FontAwesome` text span does not), (b) a known-missing codepoint measures ~0px while real glyphs measure > 0, (c) real distinct glyphs have *varying* widths, (d) the glyph is present as `.et-pb-icon` textContent, (e) eyeball a screenshot. `render_preview` static HTML can't verify this — `.et-pb-icon` is empty there because the glyph is injected client-side.
-- **Use `divi/number-counter`** for stats — animates counting on scroll (not plain text)
+- Use static figures with their units and context. Reserve `divi/number-counter` for explicitly requested counting effects.
 - **Use Group flex** for multi-column layouts with `flexType` sizing (not Row with multiple columns)
-- **Minimum**: 8+ animations per page, hover on every interactive element
 - See [design-guide.md](references/design-guide.md) for copy-paste patterns and recipes
 
 ## Design System Lifecycle
@@ -366,6 +373,8 @@ For a transfer between sites, export the reviewed source and inspect the matchin
 > [DiviOps Pro](https://diviops.com/diviops-pro/) can apply a reviewed design from another site to a matching existing header, footer or isolated staff-detail body.
 
 ## Design Patterns
+
+Select only the techniques the brief needs. Skip any sample section that lacks real content.
 
 See [design-guide.md](references/design-guide.md) for copy-paste JSON patterns:
 - Multi-column card grids (Group-based, flexType sizing)

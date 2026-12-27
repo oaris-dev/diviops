@@ -287,10 +287,19 @@ The inline `<script>` in a Code module or `htmlBefore` is stored verbatim **only
 6. **Metaballs / Gradient Orbs** — drifting soft blobs (warm amber/pink)
 
 ### CSS Animated Gradient (Alternative to WebGL)
-For multi-section pages where WebGL is overkill:
+Use only when the brief calls for motion. Adapt these neutral tones to the brand and check text contrast throughout the cycle.
 ```css
-@keyframes gradient-shift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
-.my-class.et_pb_section{background-image:linear-gradient(-45deg,#0f172a,#4f46e5,#7c3aed,#1e1b4b,#0f172a)!important;background-size:400% 400%!important;animation:gradient-shift 8s ease infinite}
+.my-class.et_pb_section {
+  background-image: linear-gradient(-45deg, #202224, #45484a, #252729, #202224) !important;
+  background-size: 400% 400% !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes gradient-shift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  .my-class.et_pb_section { animation: gradient-shift 8s ease infinite; }
+}
 ```
 Use `background-image` (not `background` shorthand) and chain `.et_pb_section` for specificity.
 

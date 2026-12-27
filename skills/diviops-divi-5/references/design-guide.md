@@ -2,21 +2,25 @@
 
 Patterns for generating high-quality Divi 5 pages. Use alongside [module-formats.md](module-formats.md) for exact attr paths and [presets.md](presets.md) for design tokens.
 
+## Brief and screenshot review
+
+1. **Before building**, write down the audience, their goal, the primary action, supplied copy and assets, brand references, required constraints and what must stay unchanged. Reuse decisions already made. Ask only about missing choices that affect the outcome. Resolve conflicts before editing.
+2. **Capture the saved page** in an authorized preview without builder controls. Take full-page screenshots at desktop and phone widths (for example 1440 and 390 CSS pixels). Record the revision and widths. Check horizontal overflow in the browser as well.
+3. **Get an independent review.** Give a separate reviewer the brief and both captures without the builder's rationale. Use an authorized reviewer or ask the owner. Never send private captures to another service without permission. If no reviewer is available, mark independent review pending.
+4. **Review each width separately at full size.** Treat text touching the viewport or a card edge as a critical defect even when nothing overflows. Check headline letters for collisions and phone images for crops or excessive height that pushes essential details out of reach. Can visitors tell what the offer is, who it serves and what to do next? Check hierarchy, readability, image crops, clipped or overlapping content, overflow and the order on a phone. Run the swap test. Could another company use this page unchanged? Point to specific copy, assets or layout decisions that make it fit this customer. Flag generic choices without discarding requested brand conventions.
+5. **Verify corrections.** For each defect record the width, section, observed problem, impact and proposed fix. Stay within the approved scope. Recapture both widths after changes and have the reviewer check the fix and regressions. Report unresolved items. Test behavior, accessibility and performance separately from the screenshots.
+
 ## Design Thinking — Before You Code
 
-Before generating any page, make three decisions:
+Begin with the customer's goal, supplied material and approved brand. Check a representative page before extending a site. Preserve its typography, spacing, controls and visual tone unless the brief explicitly changes them. Resolve a conflict with the owner before inventing a new direction.
 
-1. **Aesthetic direction** — Choose a clear visual identity: dark/moody, light/airy, brutalist, glassmorphism, editorial, organic, playful, luxury. Commit to it fully. Bold maximalism and refined minimalism both work — the key is intentionality.
-
-2. **One memorable element** — Every page needs one thing someone will remember: an animated hero, a striking color contrast, an unexpected layout, a scroll-triggered reveal. Design around this anchor.
-
-3. **Variety** — For a new visual direction, vary color families, heading weights, section rhythms and card styles intentionally. When extending an approved existing site/page, preserve recurring styles unless the brief calls for an explicit intentional variation; novelty alone is not a reason to restyle them.
+For a new page, identify the visitor's next decision. Show the most useful evidence near that decision. A product screenshot can explain a workflow better than three equal blurbs. A comparison may genuinely need aligned columns. Choose the simplest structure that fits. A quiet page can be complete.
 
 **Design quality checklist:**
 - Typography hierarchy is clear (H1 > H2 > H3 visually distinct, not just smaller)
-- Color palette has a dominant + accent, not evenly distributed
+- Colors follow approved roles and keep content legible
 - Spacing creates rhythm (generous whitespace between sections, tighter within)
-- Animation is purposeful (entrance cascade on hero, subtle scroll effects on content, not random)
+- Any requested motion has a purpose and a verified static experience
 - Responsive works (stack on mobile, reduce sizes on tablet)
 
 Choose audited brand identities or reviewed page-local values using [the consumption convention](presets.md#when-to-use-presets-vs-inline-styles). The literal values in these patterns are examples, not automatic brand bindings; `oa` naming and bootstrap are optional. Override per-instance only for deliberate variation.
@@ -98,9 +102,9 @@ Every text element must be readable against its background. Getting this wrong i
 **Rules:**
 1. **Dark background** → white or light text (`#ffffff`, `neutral-100`–`neutral-300`). Never use mid-grays above `neutral-400` (too dark to read).
 2. **Light background** → dark text (`neutral-600`–`neutral-900`). Never use light grays below `neutral-400` (too light to read).
-3. **Gradient backgrounds** — evaluate contrast against the *lightest* stop color (worst case). If the gradient goes `#0f172a` → `#334155`, check text readability against `#334155`.
-4. **Semi-transparent text** — never go below `rgba(x,x,x,0.5)` for body text. Kickers and secondary labels can go to `0.4` minimum.
-5. **Button text vs button background** — always verify. A `#6366f1` button needs white text, not dark text.
+3. **Gradient backgrounds** — check contrast where the text actually sits, including the lowest-contrast region as the viewport changes.
+4. **Semi-transparent text** — measure the composited result against the real background.
+5. **Button text vs button background** — verify the label against the actual fill in every state.
 6. **Hover states** — check contrast on hover too. A white button that hovers to light yellow with white text becomes unreadable.
 7. **Image/video backgrounds** — add an overlay (`rgba(0,0,0,0.4)`+) or use text shadow before placing text on images.
 
@@ -115,7 +119,7 @@ Every text element must be readable against its background. Getting this wrong i
 
 ### Style-to-Token Mapping
 
-Pick an aesthetic direction, then use its token column. **Do NOT default to Dark Minimal every time.**
+Use this table only to explore a requested style where the brief leaves choices open. Existing brand tokens take precedence.
 
 | Token | Dark Minimal | Light Airy | Bold Vibrant | Editorial | Glassmorphism |
 |-------|-------------|------------|-------------|-----------|---------------|
@@ -138,13 +142,15 @@ Pick an aesthetic direction, then use its token column. **Do NOT default to Dark
 
 The table uses shorthand token names (e.g., `primary-400`, `rounded-xl`). To get full token IDs, add the `oa` prefix: colors → `gcid-oa-{name}`, numbers → `gvid-oa-{name}`. See [presets.md](presets.md) for the complete ID list and preset UUIDs.
 
-**How to use**: After choosing an aesthetic, read down its column for every design decision. Mix aesthetics sparingly — e.g., a mostly Light Airy page with one Dark Minimal CTA section for contrast.
+Choose individual values after checking the actual content, background and adjacent sections.
 
 ## Multi-Column Layout (Group-Based)
 
 **Use Groups for multi-column layouts, not Row with multiple columns.** Divi's column CSS conflicts with `display: flex` on rows, causing columns to stack.
 
 ### 3-Column Card Grid
+
+Only for a brief with three comparable items. Avoid dividing unrelated content into equal boxes.
 
 Parent Group — flex row container:
 ```jsonc
@@ -166,10 +172,7 @@ Each child Group — sized via `flexType`:
   "decoration": {
     "layout": {"desktop": {"value": {"display": "flex", "flexDirection": "column", "rowGap": "16px"}}},
     "sizing": {"desktop": {"value": {"flexType": "8_24"}}, "phone": {"value": {"flexType": "24_24", "width": "100%", "maxWidth": "100%"}}},
-    "background": {"desktop": {"value": {"color": "rgba(255,255,255,0.05)"}, "hover": {"color": "rgba(255,255,255,0.08)"}}},
-    "border": {"desktop": {"value": {"radius": {"topLeft": "16px", "topRight": "16px", "bottomLeft": "16px", "bottomRight": "16px", "sync": "on"}, "styles": {"all": {"width": "1px", "color": "rgba(255,255,255,0.1)"}}}}},
-    "spacing": {"desktop": {"value": {"padding": {"top": "32px", "bottom": "32px", "left": "32px", "right": "32px", "syncVertical": "on", "syncHorizontal": "on"}}}},
-    "animation": {"desktop": {"value": {"style": "fade", "delay": "0ms"}}}
+    "spacing": {"desktop": {"value": {"padding": {"top": "32px", "bottom": "32px", "left": "32px", "right": "32px"}}}}
   }
 }
 ```
@@ -246,16 +249,32 @@ Always keep these minimal when using Group layouts:
 "module": {"decoration": {"layout": {"desktop": {"value": {"display": "block"}}}}}
 ```
 
+## Gutters, cards and page styling
+
+Use the customer's existing spacing and alignment. Build the layout and styling with Divi controls first. Check the saved preview at desktop and phone widths, then confirm the owner can edit the main layout, colors, spacing and text in Visual Builder.
+
+- **Page gutters.** A full-width background can run to the edge. Give the text inside it space on both sides. Inspect the first and last text edges in every section. Account for nested padding so the insets do not add up twice.
+- **Centered rows.** Width and maximum width limit size. A flex section can reset a row's automatic margins. For a narrower row intended to be centered, set both horizontal margins to `auto` in Row → Design → Spacing. Check the left and right gaps against the parent at both widths. Inspect tablet and phone overrides if they differ. Centering text inside a row does not move the row.
+- **Cards.** Set left and right padding on the Group or Column that owns the card background. A gap between cards leaves the content inside each one unchanged. Check headings, prices, body copy and actions after cards stack. An explicit zero at tablet width can carry through to phones.
+- **Headlines and images.** Check actual glyphs after fonts load. Loosen tracking or adjust size when letters collide. On phones, check how far the lead image pushes down the next action or visit details. Use native responsive sizing or cropping and preserve the subject.
+
 ### Centering elements with maxWidth
 
-Any module with `maxWidth` in a block parent aligns left by default. Add auto margins:
-```jsonc
-"spacing": {"desktop": {"value": {"margin": {"left": "auto", "right": "auto", "syncHorizontal": "off"}}}}
+For a centered row or a narrower module in a block parent, merge these fields into `module.decoration` while keeping the other spacing values.
+
+```json
+{"spacing":{"desktop":{"value":{"margin":{"left":"auto","right":"auto"}}}}}
 ```
 
-## Native-First Layout Fixes (advisory)
+### Page-local CSS
 
-For Divi-owned layout issues, map the behavior to native Divi settings before adding CSS. CSS is the last resort when the native setting cannot express the behavior; broad selectors and `!important` require an explicit rationale in the work notes.
+Use CSS only for behavior with no suitable native setting. For example, a decorative scale beside a wordmark may need a pseudo-element. Inspect the rendered flex direction and the pseudo-element's computed width and height. A matching selector can still paint nothing. Use the module's own Custom CSS field (for supported modules, top-level `css.desktop.value.freeForm` with the `selector` token). Save it in the page markup through DiviOps. Avoid broad selectors and `!important`. Document the reason for any necessary exception. Keep page effects out of site-wide Additional CSS and preview-only stylesheets. Reopen the page without injected styles. Tell the owner which effect the CSS controls, why it is needed and where it lives.
+
+### Clean authoring input
+
+Omit an unused `module.decoration: {}` or `content.decoration.bodyFont.body.font.tablet: null` when generating a block. Omit a breakpoint entirely when it should inherit. Keep intentional values such as zero padding and explicit off states. Never run a blanket cleanup on existing content. Validate the blocks before writing, then compare the persisted result. On refusal, investigate the reported difference and keep the integrity check in place.
+
+## Native-First Layout Fixes (advisory)
 
 ### Theme Builder footer bottom crop/tightness *(verified 2026-05-28)*
 
@@ -320,7 +339,7 @@ The 2026-09-10 demonstration establishes these limits:
 
 ## Animation Staggering
 
-Apply entrance animations with incrementing delays for a polished reveal:
+Only for a requested stagger. Keep essential content visible on first paint. Test with reduced motion enabled and disabled. If you cannot verify a static alternative, omit the effect.
 
 ```jsonc
 // Card 1: immediate
@@ -342,21 +361,9 @@ Apply entrance animations with incrementing delays for a polished reveal:
 "animation": {"desktop": {"value": {"style": "slide", "direction": "bottom", "duration": "800ms", "delay": "200ms", "intensity": {"slide": "10%"}, "startingOpacity": "0%", "speedCurve": "ease-out"}}}
 ```
 
-### Where to apply animations
-
-| Element | Animation | Delay pattern |
-|---------|-----------|---------------|
-| Hero heading | `fade`, 0ms | First visible |
-| Hero subtitle | `fade`, 200ms | After heading |
-| Hero CTA buttons | `fade`, 400ms | After subtitle |
-| Section headings | `fade`, 0ms | On scroll into view |
-| Feature cards | `fade`, 0ms/150ms/300ms | Stagger left to right |
-| Stats counters | `fade`, 0ms/150ms/300ms | Stagger left to right |
-| Review cards | `fade`, 0ms/150ms/300ms | Stagger left to right |
-| Split section image | `slide` from left, 0ms | On scroll |
-| Split section content | `fade`, 200ms | After image |
-
 ## Hover States
+
+Use `desktop.hover` for a requested pointer treatment. Match existing interaction feedback, include visible keyboard focus and keep the action usable on touch. Leave static cards alone.
 
 ### Card hover (Group)
 
@@ -384,55 +391,15 @@ Apply entrance animations with incrementing delays for a polished reveal:
 
 ## Stats Section (Number Counter)
 
-Use `divi/number-counter` — it animates counting on scroll. Do NOT use `divi/text` with static numbers.
-
-```jsonc
-// Parent Group: flex row, centered
-{"module": {"decoration": {"layout": {"desktop": {"value": {"display": "flex", "flexDirection": "row", "alignItems": "center", "justifyContent": "center", "columnGap": "64px", "rowGap": "32px", "flexWrap": "wrap"}}}}}}
-
-// Each counter
-{"module": {"decoration": {"animation": {"desktop": {"value": {"style": "fade", "delay": "0ms"}}}}},
- "title": {"innerContent": {"desktop": {"value": "Verified Modules"}}, "decoration": {"font": {"font": {"desktop": {"value": {"color": "rgba(148,163,184,0.6)", "size": "13px", "weight": "600", "letterSpacing": "2px", "style": ["uppercase"]}}}}}},
- "number": {"innerContent": {"desktop": {"value": "16"}}, "advanced": {"enablePercentSign": {"desktop": {"value": "off"}}}, "decoration": {"font": {"font": {"desktop": {"value": {"color": "#a78bfa", "size": "48px", "weight": "800"}}}}}}}
-```
+Use plain text for verified figures and include the unit, period and source where relevant. If the brief asks for a count-up, use `divi/number-counter`. Put the approved label at `title.innerContent.desktop.value`, its number at `number.innerContent.desktop.value` and set `number.advanced.enablePercentSign.desktop.value` to `off` for non-percentages. Ensure the final value is available without motion. Omit the section when evidence is missing.
 
 ## Review Card Pattern
 
-Stars + quote (italic) + author name inline. Use Group with flex column:
-
-```jsonc
-// Review card Group
-{"module": {"decoration": {
-  "layout": {"desktop": {"value": {"display": "flex", "flexDirection": "column", "rowGap": "12px"}}},
-  "background": {"desktop": {"value": {"color": "rgba(255,255,255,0.05)"}}},
-  "border": {"desktop": {"value": {"radius": {"topLeft": "16px", "topRight": "16px", "bottomLeft": "16px", "bottomRight": "16px", "sync": "on"}, "styles": {"all": {"width": "1px", "color": "rgba(255,255,255,0.08)"}}}}},
-  "spacing": {"desktop": {"value": {"padding": {"top": "24px", "bottom": "24px", "left": "24px", "right": "24px", "syncVertical": "on", "syncHorizontal": "on"}}}},
-  "sizing": {"desktop": {"value": {"flexType": "8_24"}}},
-  "animation": {"desktop": {"value": {"style": "fade", "delay": "0ms"}}}
-}}}
-
-```
-
-Inside the review card Group, add 3 Text modules:
-
-Stars:
-```jsonc
-{"content": {"innerContent": {"desktop": {"value": "\u003cp\u003e⭐⭐⭐⭐⭐\u003c/p\u003e"}}, "decoration": {"bodyFont": {"body": {"font": {"desktop": {"value": {"size": "16px"}}}}}}}}
-```
-
-Quote (italic):
-```jsonc
-{"content": {"innerContent": {"desktop": {"value": "\u003cp\u003e\u201cYour testimonial quote here.\u201d\u003c/p\u003e"}}, "decoration": {"bodyFont": {"body": {"font": {"desktop": {"value": {"color": "rgba(226,232,240,0.85)", "size": "15px", "lineHeight": "1.7em", "style": ["italic"]}}}}}}}}
-```
-
-Author + role (single text module):
-```jsonc
-{"content": {"innerContent": {"desktop": {"value": "\u003cp\u003e\u003cstrong style=\"color:#fff\"\u003eJane Smith\u003c/strong\u003e \u00b7 Frontend Developer\u003c/p\u003e"}}, "decoration": {"bodyFont": {"body": {"font": {"desktop": {"value": {"color": "rgba(148,163,184,0.6)", "size": "13px"}}}}}}}}
-```
+Use the exact approved quote and attribution. Place them in separate Text modules in a Group with `module.decoration.layout.desktop.value.flexDirection` set to `column`. Use a neutral text treatment unless a card is part of the brief. For a requested glass surface, use the Group background and border attributes, then check contrast over the real image. If the owner supplies a rating, state its value and scale as accessible text. Never invent names, ratings, quotes or decorative stars.
 
 ## Gradient Hero
 
-CSS animation on the section — add via `css.desktop.value.freeForm` and a custom class:
+Only for an explicitly requested branded gradient. Use the approved color variables. Keep it static unless the brief calls for movement. For that variant, add via `css.desktop.value.freeForm` and a custom class:
 
 ```css
 @keyframes gradient-shift {
@@ -442,9 +409,11 @@ CSS animation on the section — add via `css.desktop.value.freeForm` and a cust
 }
 
 .hero-grad.et_pb_section {
-  background-image: linear-gradient(-45deg, #0f172a, #312e81, #7c3aed, #4f46e5, #0f172a) !important;
+  background-image: linear-gradient(-45deg, var(--hero-start), var(--hero-end), var(--hero-start)) !important;
   background-size: 400% 400% !important;
-  animation: gradient-shift 12s ease infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-grad.et_pb_section { animation: gradient-shift 4s ease 1; }
 }
 ```
 
@@ -489,13 +458,8 @@ If any rule fails, it's a heading, not a kicker. A common mistake: treating the 
 Use `divi/text` with `<p>` tag — never `<h1>`-`<h6>`. Kickers are decorative labels, not semantic headings. Using heading tags pollutes the page's SEO/accessibility hierarchy.
 
 ### Styling pattern
-```jsonc
-// Kicker above a section heading
-"content": {"innerContent": {"desktop": {"value": "\u003cp\u003eFeatures\u003c/p\u003e"}},
-  "decoration": {"bodyFont": {"body": {"font": {"desktop": {"value": {"color": "#7c3aed", "size": "13px", "weight": "700", "letterSpacing": "3px", "style": ["uppercase"]}}}}}}}
-```
 
-Common styling: small size (12-14px), bold weight (600-700), uppercase, wide letter-spacing (2-4px), accent color. Adjust to match the project's design system.
+Omit a label that repeats the heading. When the brief needs a label, preserve the brand's case and contrast. Use `content.innerContent.desktop.value` for the paragraph and `content.decoration.bodyFont.body.font.desktop.value` for its typography. Only apply uppercase and tracking when specified by the brand.
 
 ## Preset-Driven Generation
 

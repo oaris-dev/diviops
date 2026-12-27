@@ -195,21 +195,41 @@ If the server is absent or disconnected, resolve that before the next step.
 
 ## Step 5: Test Connection
 
-Use this one read-only check in your chosen client's fresh session:
+In a fresh session, replace `[intended site URL]` with your staging or local
+site address, including any port and subdirectory. Leave out credentials.
 
 ```text
-Use diviops_meta_ping and diviops_meta_info to confirm the connection.
-Report the target URL, WordPress/Divi and Free/MCP versions and available
-capabilities, without credentials. Do not create or change content. If the
-connection fails or the target differs from the staging/local site I intend,
-stop and explain what needs correcting.
+Read only. Do not change anything. My intended site is [intended site URL].
+Run diviops_meta_ping and diviops_meta_info. Show data.site_url and
+data.site_url_source from each result without credentials.
+Stop if either check fails, a URL is missing or null, the source is
+missing or unavailable, the results disagree about the target or they show the wrong site.
+Explain what I need to fix. Never infer the connected site from my prompt.
+
+If both URLs match my site, report the available WordPress, Divi, Free Agent
+and MCP versions and capabilities. Read the diviops primer (bundled in the
+Builder ZIP on Claude Desktop) and the diviops-divi-5 skill's
+references/module-formats.md. Summarize one rule from each. If either is
+unreadable, stop and tell me what is missing. Otherwise, wait for my
+confirmation.
 ```
 
-Confirm the reported target yourself. A connection and capability report do not
-prove the authoring skill loaded; continue only after the [skill/reference check](#load-the-divi-5-builder-skill)
-and [native draft verification](#first-run-native-divi-verification).
-After a target, plugin, theme or server change, reconnect and repeat this check;
-an existing session's startup tool catalog can be stale.
+With MCP 1.5.85 or later, `startup_handshake` means the server recorded the URL
+when it started. The launcher checks it on each call (`launcher_handshake`).
+A ping can succeed even when the site URL is unavailable.
+
+- **Missing URL or failed check:** Verify the MCP version and connection settings,
+  restart the server and repeat the check.
+- **Wrong site or conflicting URLs:** Stop. Select the intended connection,
+  reconnect and check again. Leave the other site's settings alone.
+- **Matching site:** Confirm the address yourself. If either reference is
+  unreadable, [check the skill installation](#load-the-divi-5-builder-skill)
+  and retry in a fresh session. Once both checks pass, continue to
+  [native draft verification](#first-run-native-divi-verification).
+  Authorize the test draft separately.
+
+Reconnect and repeat this check after changing the target, plugin, theme or
+server so the client sees the current tools.
 
 > **If tools don't appear:** verify the selected registration and `npx` availability
 > on the client host, then restart/reconnect. The explicit
@@ -384,6 +404,16 @@ The renamed skill preserves the existing Free/Pro guidance split; it does not re
 Apply the same ownership and rollback checks when replacing the required sibling `diviops` primer. Keep it beside the builder; do not merge-copy over an existing primer or overwrite unrelated skills.
 
 The skill's frontmatter version and the enclosing plugin package version are separate identities. Updating npm or the WordPress plugin does not update manual skill copies. Source migration alone is not evidence that a published package or installed client has migrated.
+
+## Using DiviOps alongside Divi’s own MCP
+
+DiviOps works independently. If both connections are active, choose one writer for each page and one for the entire preset family of a module type. The other connection can inspect. Treat a pending approval as an edit in progress.
+
+Before switching writers, finish or cancel pending edits. Read the saved page and shared presets again. Check the revision and checksum. If anything changed, compare the changes and prepare a fresh edit. Never replay a stale request. An approval covers only the request you approved. A page revision cannot restore shared presets.
+
+Presets created by earlier DiviOps versions may store their dates in a number format that Divi's own MCP does not accept. This can block preset edits through Divi's MCP for that module type. Your presets and pages are not damaged. New presets are not affected.
+
+If this happens, keep the presets intact and report the module type and error. Do not delete and recreate the presets.
 
 ## First-run native Divi verification
 
