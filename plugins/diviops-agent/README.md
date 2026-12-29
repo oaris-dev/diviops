@@ -10,6 +10,12 @@ Divi is a registered trademark of Elegant Themes, Inc. DiviOps Agent is not affi
 
 > For external MCP clients, configure the [DiviOps MCP Server](../../../diviops-server/). The saved Slot preview inside the Divi Builder uses this plugin directly.
 
+## 1.5.62 release note
+
+- Pair MCP Server 1.5.87 with Free Agent 1.5.62. WordPress without Divi is available as an early preview on WordPress 6.5 to 7.2. With the core block editor, you can inspect selected site content and create new drafts with headings, paragraphs and lists only. Review the proposed content and confirm the site before saving. Existing pages stay untouched.
+- When Divi would discard a setting during a page save, DiviOps identifies the affected attribute before writing.
+- Administrators can check older preset dates through a read-only REST endpoint. The report makes no changes and is not an MCP tool. Creating new presets requires 64-bit PHP.
+
 ## 1.5.61 release note
 
 - New presets use a date format that Divi’s own MCP accepts. On Divi 5.21 and later, Divi handles price filter permissions. DiviOps keeps its workaround for Divi 5.10 through 5.20.
@@ -134,7 +140,7 @@ Pair with MCP 1.5.65. Public builder remains 1.4.11; compatibility floors are un
 ## Requirements
 
 - WordPress 6.5+
-- Divi 5 theme (5.1.0+)
+- Divi 5 theme (5.1.0+) for Divi workflows
 - PHP 7.4+
 - Application Passwords enabled (default since WP 5.6)
 
@@ -144,7 +150,7 @@ Pair with MCP 1.5.65. Public builder remains 1.4.11; compatibility floors are un
 2. **WP Admin → Plugins → Add New → Upload Plugin** — upload `diviops-agent.zip` and activate.
 3. Create an Application Password under **WP Admin → Users → Profile → Application Passwords**.
 
-If Divi is not active, all endpoints return `503 divi_unavailable`. See [setup-guide.md](../../../docs/setup-guide.md) for the full onboarding walkthrough including MCP server registration.
+Divi operations require active Divi. Without it, only the supported WordPress preview operations are available. See [setup-guide.md](../../../docs/setup-guide.md) for the full onboarding walkthrough including MCP server registration.
 
 ## Updates
 
@@ -398,7 +404,7 @@ All endpoints require Application Password authentication (Basic Auth). Three pe
 | **Write** | `edit_pages` | Page creation and content modification |
 | **Admin** | `manage_options` | Theme options, preset audit/cleanup/update/delete, library save, variable management, scan-orphans |
 
-If Divi is not active, all endpoints return `503 divi_unavailable`. All write operations automatically clear Divi's `et-cache` to ensure CSS regeneration.
+Divi operations require active Divi. Without it, only the supported WordPress preview operations are available. All write operations automatically clear Divi's `et-cache` to ensure CSS regeneration.
 
 ## Upgrade from the previous plugin name
 

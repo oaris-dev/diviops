@@ -315,6 +315,10 @@ trait DiviOps_Agent_Page {
 			);
 		}
 		$content = $normalized['content'];
+		$loss = self::divi_save_loss( $content, (string) $post->post_content );
+		if ( $loss ) {
+			return self::envelope_error( 'invalid_input', $loss, 'Check the indicated attribute before retrying.', 400, [ 'mutated' => false ] );
+		}
 		$shape = self::authoring_shape_preflight( [ $content ], 'page_update_content', 'page', $request, $post_id );
 		if ( is_wp_error( $shape ) ) {
 			return self::envelope_from_content_write_error( $shape );

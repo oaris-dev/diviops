@@ -16,6 +16,75 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 trait DiviOps_Agent_Preset {
 
+	/** Administrator-only inventory. Never run repairs or inspect transient data. */
+	public static function preset_date_report( $request ) {
+		$registry = self::read_canonical_d5_preset_registry( [] );
+		if ( ! is_array( $registry ) ) {
+			return self::envelope_error( 'validation_failed', 'Unexpected preset registry shape.', 'Inspect the registry manually.', 400 );
+		}
+		$checksum = hash_hmac( 'sha256', home_url() . "\n" . serialize( $registry ), wp_salt( 'auth' ) );
+		$offset = max( 0, (int) $request->get_param( 'offset' ) );
+		$limit = min( 500, max( 1, (int) ( $request->get_param( 'limit' ) ?? 100 ) ) );
+		$expected = $request->get_param( 'checksum' );
+		if ( ( $offset || null !== $expected ) && ! hash_equals( $checksum, (string) $expected ) ) {
+			return self::envelope_error( 'conflict', 'Missing or stale registry checksum.', 'Restart the report without an offset.', 409 );
+		}
+
+		$rows = [];
+		$fields = 0;
+		$presets = 0;
+		$families = [ 'module' => 0, 'group' => 0 ];
+		$blocked = 0;
+		foreach ( array_keys( $families ) as $type ) {
+			if ( array_key_exists( $type, $registry ) && ! is_array( $registry[ $type ] ) && ! is_object( $registry[ $type ] ) ) {
+				return self::envelope_error( 'validation_failed', 'Malformed family list.', 'Review the registry manually.', 400 );
+			}
+			foreach ( (array) ( $registry[ $type ] ?? [] ) as $key => $bucket ) {
+				$affected = false;
+				$incompatible = false;
+				$bucket = (array) $bucket;
+				if ( ! isset( $bucket['items'] ) || ! ( is_array( $bucket['items'] ) || is_object( $bucket['items'] ) ) ) {
+					return self::envelope_error( 'validation_failed', 'Malformed preset family.', 'Review the registry manually.', 400 );
+				}
+				foreach ( $bucket['items'] as $id => $item ) {
+					$item = (array) $item;
+					$flagged = false;
+					foreach ( [ 'created', 'updated' ] as $field ) {
+						$present = array_key_exists( $field, $item );
+						$value = $item[ $field ] ?? null;
+						if ( is_int( $value ) && $value >= 1000000000000 && $value < 4102444800000 ) {
+							continue;
+						}
+						// Non-integers can block native edits for the entire family.
+						// Missing dates and implausible integers need separate review.
+						$invalid_type = $present && ! is_int( $value );
+						$incompatible = $incompatible || $invalid_type;
+						$affected = true;
+						$flagged = true;
+						if ( $fields >= $offset && count( $rows ) < $limit ) {
+							$rows[] = [
+								'type' => $type, 'family' => (string) $key, 'preset_id' => (string) $id,
+								'field' => $field, 'storage' => $present ? gettype( $value ) : 'missing',
+								'impact' => $invalid_type ? 'family_edit_risk' : 'manual_review',
+							];
+						}
+						++$fields;
+					}
+					$presets += (int) $flagged;
+				}
+				$families[ $type ] += (int) $affected;
+				$blocked += (int) $incompatible;
+			}
+		}
+		$next = $offset + count( $rows );
+		return self::envelope_success( [
+			'checksum' => $checksum, 'affected_families' => $families,
+			'families_at_risk' => $blocked, 'affected_presets' => $presets, 'affected_fields' => $fields,
+			'findings' => $rows, 'truncated' => $next < $fields, 'next_offset' => $next < $fields ? $next : null,
+			'mutated' => false,
+		] );
+	}
+
 	/** Audit and narrowly repair schema-sensitive metadata in the canonical D5 registry. */
 	public static function preset_registry_doctor( $request ) {
 		$repair           = (bool) $request->get_param( 'repair' );

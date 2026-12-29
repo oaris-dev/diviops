@@ -3,7 +3,7 @@ Contributors: diviops
 Tags: divi, mcp, ai, rest-api, site-builder
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 1.5.61
+Stable tag: 1.5.62
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -101,7 +101,7 @@ The plugin can be installed and its dashboard inspected independently, but the A
 
 = Does this plugin require Divi? =
 
-Yes. DiviOps Agent targets Divi 5 today. Authenticated requests return a `divi_unavailable` error when Divi is not active.
+Divi layouts require active Divi 5. Pair MCP Server 1.5.87 with Free Agent 1.5.62. WordPress without Divi is available as an early preview on WordPress 6.5 to 7.2. With the core block editor, you can inspect selected site content and create new drafts with headings, paragraphs and lists only. Review the proposed content and confirm the site before saving. Existing pages stay untouched.
 
 = Can I still edit the result in Divi? =
 
@@ -123,6 +123,12 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 4. The Free dashboard shows setup steps, installed components and what the optional Pro add-on offers.
 
 == Changelog ==
+
+= 1.5.62 =
+
+* Pair MCP Server 1.5.87 with Free Agent 1.5.62. WordPress without Divi is available as an early preview on WordPress 6.5 to 7.2. With the core block editor, you can inspect selected site content and create new drafts with headings, paragraphs and lists only. Review the proposed content and confirm the site before saving. Existing pages stay untouched.
+* When Divi would discard a setting during a page save, DiviOps identifies the affected attribute before writing.
+* Administrators can check older preset dates through a read-only REST endpoint. The report makes no changes and is not an MCP tool. Creating new presets requires 64-bit PHP.
 
 = 1.5.61 =
 
@@ -429,6 +435,10 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 * Keeps `Stable tag` aligned with the plugin header version.
 
 == Upgrade Notice ==
+
+= 1.5.62 =
+
+Update the MCP server to 1.5.87 for the WordPress draft preview. Creating new Divi presets requires 64-bit PHP.
 
 = 1.5.61 =
 

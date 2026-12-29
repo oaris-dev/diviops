@@ -57,6 +57,13 @@ export class CanonicalToolRegistry implements RegistryTarget {
     this.#resources.set(name, { name, uri, config, handler });
   }
 
+  restrictToTools(names: ReadonlySet<string>): void {
+    for (const name of this.#tools.keys()) {
+      if (!names.has(name)) this.#tools.delete(name);
+    }
+    this.#resources.clear();
+  }
+
   install(target: RegistryTarget): void {
     for (const registration of this.#tools.values()) {
       target.registerTool(

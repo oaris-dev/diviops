@@ -58,6 +58,15 @@ trait DiviOps_Agent_Validate {
 				] );
 			}
 			$content = $normalized['content'];
+			if ( is_string( $request->get_param( 'content' ) ) ) {
+				$loss = self::divi_save_loss( $content );
+				if ( $loss ) {
+					return self::envelope_success( [
+						'valid' => false, 'total_blocks' => 0, 'warnings' => [],
+						'errors' => [ [ 'block' => '(markup)', 'index' => 0, 'code' => 'lossy_attribute', 'message' => $loss ] ],
+					] );
+				}
+			}
 			$blocks   = parse_blocks( $content );
 			$registry = WP_Block_Type_Registry::get_instance();
 

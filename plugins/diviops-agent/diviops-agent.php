@@ -3,7 +3,7 @@
  * Plugin Name: DiviOps Agent
  * Plugin URI: https://diviops.com/
  * Description: Connect your AI assistant to WordPress to build and maintain native Divi 5 sites. Requires the separate DiviOps MCP server.
- * Version: 1.5.61
+ * Version: 1.5.62
  * Author: oaris.de
  * Author URI: https://oaris.de
  * Text Domain: diviops-agent
@@ -32,6 +32,7 @@ require_once __DIR__ . '/includes/trait-library.php';
 require_once __DIR__ . '/includes/trait-meta.php';
 require_once __DIR__ . '/includes/trait-module-schema.php';
 require_once __DIR__ . '/includes/trait-menu.php';
+require_once __DIR__ . '/includes/trait-block-draft.php';
 require_once __DIR__ . '/includes/trait-page.php';
 require_once __DIR__ . '/includes/trait-page-settings.php';
 require_once __DIR__ . '/includes/trait-custom-css.php';
@@ -63,6 +64,7 @@ class DiviOps_Agent {
 	use DiviOps_Agent_Meta;
 	use DiviOps_Agent_Menu;
 	use DiviOps_Agent_ModuleSchema;
+	use DiviOps_Agent_Block_Draft;
 	use DiviOps_Agent_Page;
 	use DiviOps_Agent_PageSettings;
 	use DiviOps_Agent_Custom_CSS;
@@ -80,7 +82,7 @@ class DiviOps_Agent {
 	 * Plugin version — surfaced in /handshake for self-diagnosis only;
 	 * server no longer gates on it (capability map is the gate).
 	 */
-	const VERSION = '1.5.61';
+	const VERSION = '1.5.62';
 
 	/**
 	 * Minimum MCP server version this plugin is compatible with.
@@ -693,6 +695,43 @@ class DiviOps_Agent {
 
 		// Divi availability guard — still requires auth to avoid exposing plugin status.
 		if ( ! function_exists( 'et_get_option' ) ) {
+			register_rest_route( self::REST_NAMESPACE, '/block-page/draft', [
+				'methods' => 'POST',
+				'permission_callback' => [ __CLASS__, 'can_create_block_draft' ],
+				'callback' => [ __CLASS__, 'block_page_create_draft' ],
+			] );
+			// Only the versioned read contract can reach these four handlers.
+			// The protocol marker is compatibility metadata, never authorization.
+			foreach ( [
+				'/page/list'            => 'page_list',
+				'/page/get/(?P<id>\d+)' => 'page_get',
+				'/menu/list'            => 'menu_list',
+				'/menu/get/(?P<id>\d+)' => 'menu_get',
+			] as $path => $handler ) {
+				register_rest_route( self::REST_NAMESPACE, $path, [
+					'methods'             => 'GET',
+					'permission_callback' => static function ( $request ) use ( $handler ) {
+						if ( ! self::check_read_permission() ) {
+							return false;
+						}
+						if ( '1' !== $request->get_header( 'X-DiviOps-Core-Reads' ) || function_exists( 'et_get_option' ) ) {
+							return new WP_Error( 'divi_unavailable', 'Reconnect using a compatible DiviOps server.', [ 'status' => 503 ] );
+						}
+						if ( in_array( $handler, [ 'menu_get', 'page_get' ], true ) && ! ( is_scalar( $request['id'] ) && preg_match( '/^[1-9][0-9]*$/D', (string) $request['id'] ) ) ) {
+							return false;
+						}
+						if ( 0 === strpos( $handler, 'menu_' ) ) {
+							return self::check_menu_permission();
+						}
+						if ( 'page_list' === $handler ) {
+							return in_array( $request->get_param( 'post_type' ) ?? 'page', [ 'page', 'post' ], true );
+						}
+						$id = absint( $request['id'] );
+						return $id && in_array( get_post_type( $id ), [ 'page', 'post' ], true ) && current_user_can( 'edit_post', $id );
+					},
+					'callback' => [ __CLASS__, $handler ],
+				] );
+			}
 			register_rest_route( self::REST_NAMESPACE, '/(?P<path>.*)', [
 				'methods'             => WP_REST_Server::ALLMETHODS,
 				'callback'            => function () {
@@ -993,6 +1032,17 @@ class DiviOps_Agent {
 			'permission_callback' => [ __CLASS__, 'check_admin_permission' ],
 			'args'                => [
 				'preset_id' => [ 'required' => true, 'type' => 'string' ],
+			],
+		] );
+
+		register_rest_route( self::REST_NAMESPACE, '/preset/date-report', [
+			'methods'             => 'GET',
+			'callback'            => [ __CLASS__, 'preset_date_report' ],
+			'permission_callback' => [ __CLASS__, 'check_admin_permission' ],
+			'args'                => [
+				'limit'    => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => 500 ],
+				'offset'   => [ 'type' => 'integer', 'minimum' => 0 ],
+				'checksum' => [ 'type' => 'string' ],
 			],
 		] );
 

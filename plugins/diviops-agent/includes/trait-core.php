@@ -16,6 +16,83 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 trait DiviOps_Agent_Core {
 
+	/**
+	 * Ask Divi to project its own save transforms, never arbitrary post filters.
+	 * Report one newly lossy leaf. The final byte guard remains authoritative.
+	 */
+	private static function divi_save_loss( string $content, string $previous = '' ): ?string {
+		if ( ! is_callable( [ \ET\Builder\Security\Security::class, 'apply_post_content_save_transforms' ] )
+			|| ! preg_match( '/:\s*(?:\{\s*\}|null\b)/', $content ) ) {
+			return null;
+		}
+		try {
+			$data = \ET\Builder\Security\Security::apply_post_content_save_transforms( [ 'post_content' => wp_slash( $content ), 'post_type' => 'page' ] );
+			$saved = wp_unslash( $data['post_content'] );
+		} catch ( \Throwable $e ) {
+			return null; // No prediction on incompatible Divi versions.
+		}
+		if ( $saved === $content ) {
+			return null;
+		}
+
+		// Track structural positions without collapsing {} to [] in parse_blocks.
+		$markers = static function ( $markup ) {
+			$rows = [];
+			$stack = [ 0 ];
+			preg_match_all( '/<!--\s+(\/?)wp:([\w\/-]+)(.*?)-->/s', $markup, $matches, PREG_SET_ORDER );
+			foreach ( $matches as $m ) {
+				if ( $m[1] ) {
+					if ( count( $stack ) > 1 ) {
+						array_pop( $stack );
+					}
+					continue;
+				}
+				++$stack[ count( $stack ) - 1 ];
+				if ( 0 === strpos( $m[2], 'divi/' ) ) {
+					$rows[ implode( '.', $stack ) . ' ' . $m[2] ] = json_decode( rtrim( trim( $m[3] ), '/' ) );
+				}
+				if ( '/' !== substr( trim( $m[3] ), -1 ) ) {
+					$stack[] = 0;
+				}
+			}
+			return $rows;
+		};
+		$before = $markers( $previous );
+		$after = $markers( $saved );
+		$find = static function ( $value, $old, $next, $path ) use ( &$find ) {
+			foreach ( (array) $value as $key => $child ) {
+				$prior = (array) $old;
+				$result = (array) $next;
+				$leaf = $path . ( is_array( $value ) ? "[$key]" : ".$key" );
+				if ( strlen( $leaf ) > 220 || ! preg_match( '/^[a-zA-Z0-9_-]+$/D', (string) $key ) ) {
+					continue;
+				}
+				if ( ( is_object( $child ) && ! (array) $child )
+					|| ( null === $child && in_array( $key, [ 'desktop', 'tablet', 'phone' ], true ) ) ) {
+					if ( ( ! array_key_exists( $key, $prior ) || gettype( $child ) !== gettype( $prior[ $key ] ) || ( is_object( $child ) && (array) $prior[ $key ] ) )
+						&& ( ! array_key_exists( $key, $result ) || gettype( $child ) !== gettype( $result[ $key ] ) ) ) {
+						return $leaf;
+					}
+				} elseif ( is_object( $child ) || is_array( $child ) ) {
+					$loss = $find( $child, $prior[ $key ] ?? null, $result[ $key ] ?? null, $leaf );
+					if ( $loss ) {
+						return $loss;
+					}
+				}
+			}
+			return null;
+		};
+		foreach ( $markers( $content ) as $position => $attrs ) {
+			if ( array_key_exists( $position, $after ) && strlen( $position ) <= 100 ) {
+				$path = $find( $attrs, $before[ $position ] ?? null, $after[ $position ], 'attrs' );
+				if ( $path ) {
+					return "Block $position at $path would change during save. Omit the field only if unused, then validate again.";
+				}
+			}
+		}
+		return null;
+	}
+
 	/** Optional optimistic content binding; comparison and WordPress write are not atomic. */
 	private static function expected_post_content_checksum_error( $post, $expected, string $namespace, bool $fresh = false ) {
 		if ( null === $expected ) {

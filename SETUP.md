@@ -6,7 +6,7 @@ Connect an AI client, load the Divi authoring skill, and create one reviewed nat
 
 ## Prerequisites
 
-- **WordPress** 6.5+ with **Divi 5** theme (5.1.0+)
+- **WordPress** 6.5+ with **Divi 5** theme (5.1.0+) for Divi workflows
 - **PHP** 7.4+
 - **Node.js** 22+ (for the MCP server)
 - **Claude Code**, **Codex**, or **Claude Desktop** installed, with access to its MCP and skill features
@@ -50,7 +50,7 @@ not to let the assistant guess native Divi markup.
 2. For a manual alternative, download [diviops-agent.zip](diviops-agent.zip) from this distribution and upload it via **WP Admin → Plugins → Add New → Upload Plugin** and activate it.
 3. Confirm **DiviOps Agent** is active in Plugins. The [connection check](#step-5-test-connection) below verifies the selected target after client setup.
 
-> **If Divi is not active**, authenticated requests return `503 divi_unavailable`. Unauthenticated requests return 401 first.
+> **Without active Divi** — Pair MCP Server 1.5.87 with Free Agent 1.5.62. WordPress without Divi is available as an early preview on WordPress 6.5 to 7.2. With the core block editor, you can inspect selected site content and create new drafts with headings, paragraphs and lists only. Review the proposed content and confirm the site before saving. Existing pages stay untouched. Use an account that can create pages. The separate Gutenberg plugin must be inactive. Skip the Divi-specific steps and ask for a block draft after checking the connection. If the draft tool is unavailable, stop and check the editor, permissions and installed versions.
 
 ### Free plugin updates
 

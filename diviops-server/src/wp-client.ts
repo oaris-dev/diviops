@@ -139,6 +139,7 @@ export interface WPClientConfig {
 }
 
 export class WPClient {
+  private coreMode?: { version: string; ready: boolean; drafts: boolean };
   private baseUrl: string;
   private authHeader: string;
   private fetchImpl: typeof globalThis.fetch;
@@ -263,6 +264,10 @@ export class WPClient {
     const fetchOptions: RequestInit = {
       method,
       headers: {
+        ...(this.coreMode?.drafts && method === 'POST' && endpoint === '/block-page/draft'
+          ? { 'X-DiviOps-Block-Drafts': '1' } : {}),
+        ...(this.coreMode?.ready && method === 'GET' && /^\/(page|menu)\/(list|get\/\d+)$/.test(endpoint)
+          ? { 'X-DiviOps-Core-Reads': '1' } : {}),
         Authorization: this.authHeader,
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -385,6 +390,14 @@ export class WPClient {
    */
   async testConnection(signal?: AbortSignal): Promise<{ ok: boolean; message: string }> {
     try {
+      if (this.coreMode) {
+        const hs = await this.handshake(this.coreMode.version, signal);
+        if (hs.divi.active) return { ok: false, message: 'Divi changed. Reconnect to refresh available tools.' };
+        if (this.coreMode?.drafts) return { ok: true, message: 'Connected to WordPress. Divi is inactive. Core block drafts are available.' };
+        return { ok: true, message: this.coreMode?.ready
+          ? 'Connected to WordPress. Divi is inactive. Read-only access.'
+          : 'Connected to WordPress. Divi is inactive. Update the Agent for core reads.' };
+      }
       const response = await this.requestEnveloped<{
         builder?: { version?: string };
       }>('/schema/settings', { signal });
@@ -424,9 +437,9 @@ export class WPClient {
     serverVersion: string,
     signal?: AbortSignal,
   ): Promise<HandshakeResult> {
-    const result = await this.request<HandshakeResult>('/handshake', {
+    const result = await this.request<HandshakeResult & { core_reads_version?: number; block_drafts_version?: number }>('/handshake', {
       method: 'POST',
-      body: { mcp_server_version: serverVersion },
+      body: { mcp_server_version: serverVersion, core_reads_version: '1', block_drafts_version: '1' },
       signal,
     });
 
@@ -441,6 +454,23 @@ export class WPClient {
       typeof result.capabilities !== 'object'
     ) {
       result.capabilities = {};
+    }
+
+    if (result.divi?.active === false) {
+      const ready = result.compatible === true && result.core_reads_version === 1;
+      const drafts = ready && result.block_drafts_version === 1 && result.capabilities.block_page_create_draft === true;
+      this.coreMode = { version: serverVersion, ready, drafts };
+      const advertised = result.capabilities;
+      result.capabilities = {};
+      for (const key of ['page_list', 'page_get', 'page_get_bounded_utf8_v1', 'menu_list', 'menu_get']) {
+        if (ready && advertised[key] === true) result.capabilities[key] = true;
+      }
+      if (drafts) result.capabilities.block_page_create_draft = true;
+      result.pro_active = false;
+      result.available_targets = {};
+      result.active_modules = {};
+    } else {
+      this.coreMode = undefined;
     }
 
     // ADR-003 / ADR-007 Pro-extension fields. Free-only sites omit

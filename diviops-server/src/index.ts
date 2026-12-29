@@ -178,6 +178,7 @@ const registry = new CanonicalToolRegistry();
 export type HandshakeState =
   | {
       kind: "ok";
+      wordpressOnly?: boolean;
       capabilities: Record<string, boolean>;
       // Normalized to null so meta_info always retains version keys when an
       // old or mixed plugin handshake omits the optional diagnostic.
@@ -384,7 +385,8 @@ function buildMetaInfo() {
     managedRecoveryTarget?.present === true &&
     handshakeState.activeModules.managed_recovery === true &&
     managedRecoveryCapabilityKeys.length > 0;
-  const capabilities = fluentCartActive
+  const wordpressOnly = handshakeState.kind === "ok" && handshakeState.wordpressOnly;
+  const capabilities = wordpressOnly ? enabledCapabilityKeys() : fluentCartActive
     ? [...BASE_META_CAPABILITIES, "fluentcart"]
     : [...BASE_META_CAPABILITIES];
   if (crossEnvActive) capabilities.push("cross_env");
@@ -399,6 +401,7 @@ function buildMetaInfo() {
     version: SERVER_VERSION,
     license: "MIT",
     capabilities,
+    ...(wordpressOnly ? { mode: handshakeState.kind === "ok" && handshakeState.capabilities.block_page_create_draft ? "wordpress_block_drafts" : "wordpress_read_only", divi_active: false } : {}),
     tool_count: tools.registered_total,
     tools,
     startup_capture: startupCaptureEvidence,
@@ -774,7 +777,7 @@ registerPluginTool(
   "diviops_page_list",
   {
     description:
-      "List pages/posts in the WordPress site. Returns title, ID, URL, status, and whether each page uses Divi builder. Returns the standardized envelope { ok, data?, error: { code, message, hint? } }.",
+      "List pages/posts in the WordPress site. In WordPress-only mode choose page or post. Returns title, ID, URL, status, and whether each page uses Divi builder. Returns the standardized envelope { ok, data?, error: { code, message, hint? } }.",
     inputSchema: {
       post_type: z
         .string()
@@ -813,7 +816,7 @@ registerPluginTool(
   "diviops_page_get",
   {
     description:
-      "Get detailed info about a specific page including its raw Divi block content and content_checksum (`sha256:` over the exact post_content bytes) for stale-write protection. Default response is unchanged and unbounded. Optional bounded:true requires page_get_bounded_utf8_v1 and returns only raw UTF-8 content chunks (at most 4096 bytes), id, encoding, full-page content_checksum, total_bytes, offset, chunk_bytes, next_offset (null at completion), and complete. MCP text is limited to 32 KiB including escaping/metadata. Start at offset:0; continue with next_offset and the initial expected_checksum until complete:true. Drift refuses even same-length edits; discard chunks and restart. No parser reconstruction, fallback, or snapshot storage. Returns the standardized envelope { ok, data?, error: { code, message, hint? } }; missing page_id returns ok:false with code 'not_found' and a hint pointing to diviops_page_list in legacy mode.",
+      "Get a page or post including raw content and content_checksum (`sha256:` over the exact post_content bytes) for stale-write protection. Default response is unchanged and unbounded. Optional bounded:true requires page_get_bounded_utf8_v1 and returns only raw UTF-8 content chunks (at most 4096 bytes), id, encoding, full-page content_checksum, total_bytes, offset, chunk_bytes, next_offset (null at completion), and complete. MCP text is limited to 32 KiB including escaping/metadata. Start at offset:0; continue with next_offset and the initial expected_checksum until complete:true. Drift refuses even same-length edits; discard chunks and restart. No parser reconstruction, fallback, or snapshot storage. Returns the standardized envelope { ok, data?, error: { code, message, hint? } }; missing page_id returns ok:false with code 'not_found' and a hint pointing to diviops_page_list in legacy mode.",
     inputSchema: {
       page_id: z.number().describe("WordPress post/page ID"),
       bounded: z.boolean().optional().describe("Opt into checksum-bound UTF-8 chunks; omitted/false preserves the legacy response."),
@@ -7931,6 +7934,29 @@ function registerProTools(): void {
   );
 }
 
+function registerBlockDraft(): void {
+  const name = "diviops_block_page_create_draft";
+  registerPluginTool(name, {
+    description: "Preview a new unpublished WordPress block page with a unique request_id. Show the user the site URL, title and full outline. Only after explicit user approval, repeat the same input with dry_run false, site_url and confirmation from the preview. Reuse that request_id on retry. Never edits or publishes existing pages.",
+    inputSchema: {
+      request_id: z.string().regex(/^[A-Za-z0-9_-]{16,80}$/),
+      title: z.string().min(1).max(160),
+      blocks: z.array(z.union([
+        z.object({ type: z.enum(["heading", "paragraph"]), text: z.string().min(1).max(1500) }).strict(),
+        z.object({ type: z.literal("list"), items: z.array(z.string().min(1).max(300)).min(1).max(12) }).strict(),
+      ])).min(1).max(30),
+      dry_run: z.boolean().default(true),
+      site_url: z.string().optional(),
+      confirmation: z.string().optional(),
+    },
+    annotations: { destructiveHint: false, idempotentHint: true },
+    _meta: { idempotent: "true" },
+  }, async (args: Record<string, unknown>) => {
+    const result = await wp.requestEnveloped("/block-page/draft", { method: "POST", body: args });
+    return { content: [{ type: "text" as const, text: serializeEnvelope(result, name) }] };
+  });
+}
+
 let productionRegistryFinalized = false;
 
 /**
@@ -7948,8 +7974,21 @@ export function finalizeProductionRegistryForHandshake(
   }
   handshakeState = state;
   startupCaptureEvidence = createStartupCaptureEvidence(state, observedAt);
-  registerCrossEnvEvidenceTools();
-  registerProTools();
+  if (state.kind === "ok" && state.wordpressOnly) {
+    const allowed = new Set(["diviops_meta_ping", "diviops_meta_info"]);
+    if (state.capabilities.block_page_create_draft === true) {
+      registerBlockDraft();
+      allowed.add("diviops_block_page_create_draft");
+    }
+    for (const slug of ["page_list", "page_get", "menu_list", "menu_get"]) {
+      if (state.capabilities[slug] === true) allowed.add("diviops_" + slug);
+    }
+    registry.restrictToTools(allowed);
+    for (const entry of toolCatalog) entry.registered = allowed.has(entry.name);
+  } else {
+    registerCrossEnvEvidenceTools();
+    registerProTools();
+  }
   productionRegistryFinalized = true;
   return registry;
 }
@@ -7967,6 +8006,7 @@ async function main() {
     const hs = await wp.handshake(SERVER_VERSION);
     handshakeState = {
       kind: "ok",
+      wordpressOnly: hs.divi.active === false,
       capabilities: hs.capabilities,
       pluginVersion: observedVersion(hs.plugin_version),
       site: healthSite(hs.site_url, "startup_handshake"),

@@ -18,6 +18,12 @@ Choose a connection guide for [Claude Code](https://github.com/oaris-dev/diviops
 
 Before your first write, follow the [connection check](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#step-5-test-connection) and confirm the target URL matches the site you intend to edit. If you use a known page to check the site, compare its full permalink.
 
+**WordPress without Divi (development preview).** When Divi is inactive or absent, the updated Free Agent and stdio server negotiate read access. Confirm the site with `diviops_meta_ping` and `diviops_meta_info`. Use `diviops_page_list` and `diviops_page_get` for permitted pages and posts. Classic menu management permission also enables `diviops_menu_list` and `diviops_menu_get`. Existing Divi markup is raw content. No existing page edits, provider workflows or block navigation in this mode. The launcher remains health-only. Legacy connections cannot create block drafts. Update both components and reconnect after changing themes or permissions.
+
+**First block draft.** If the site supports the core page editor and you can create pages, ask for a preview with `diviops_block_page_create_draft`. Use a unique request ID of 16–80 letters, digits, underscores or hyphens. The tool accepts a title and up to 30 plain headings, paragraphs or bullet lists. Review the site address and the complete outline before approving. Only then repeat the same request with the returned site URL and confirmation and set `dry_run` to false. Open the draft in WordPress to edit it. Nothing is published.
+
+After an interrupted response, retry with the **same request ID and content**. A pending or changed draft needs manual inspection. Never create a new request to work around an uncertain save.
+
 For native page authoring, load the separate `diviops-divi-5` skill in your client, then verify your first draft on a staging or disposable site. [First-run native Divi verification](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#first-run-native-divi-verification)
 
 The published end-to-end authoring check covers one run with Codex CLI 0.160.1, MCP server 1.5.74, a manually installed skill and explicit tool permissions. [Client verification details](https://github.com/oaris-dev/diviops/releases/tag/v1.5.91)
@@ -68,7 +74,7 @@ The skill enforces the Divi block format, the design system, and the response co
 
 ## Tools at a glance
 
-The server exposes **102 always-on tools** across the categories below. Each category links to representative tools; the full table lives in [server-reference.md](../docs/server-reference.md).
+Across supported site configurations the server exposes **103 tools** before conditional Pro workflows. The active set depends on the connection. With Divi active, the block draft tool is hidden. Without Divi, up to six read and connection checks and one draft tool can be available. Each category links to representative tools; the full table lives in [server-reference.md](../docs/server-reference.md).
 
 | Category | Use case | Tool prefixes |
 |----------|----------|---------------|
@@ -516,7 +522,7 @@ Common quick fixes — full reference in [troubleshooting.md](../docs/troublesho
 - Node.js >= 22.0.0
 - PHP >= 7.4
 - WordPress >= 6.5
-- Divi 5 theme active
+- Divi 5 theme active for Divi workflows
 - DiviOps Agent WordPress plugin installed and active
 
 ## Release history
@@ -524,6 +530,12 @@ Common quick fixes — full reference in [troubleshooting.md](../docs/troublesho
 - For published server versions, run `npm view @diviops/mcp-server versions --json`. [npm registry metadata](https://registry.npmjs.org/@diviops%2fmcp-server)
 - For plugin and skill updates shipped alongside the server, see the [public distribution releases](https://github.com/oaris-dev/diviops/releases).
 - The [archive through MCP 1.5.77](https://github.com/oaris-dev/diviops/blob/v1.5.95/diviops-server/README.md#mcp-1577-release-note) preserves the original version notes and their qualification limits. The 1.5.67 note refers to the [WP-CLI command tiers](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#wp-cli-security).
+
+### MCP 1.5.87 release note
+
+Pair MCP Server 1.5.87 with Free Agent 1.5.62. WordPress without Divi is available as an early preview on WordPress 6.5 to 7.2. With the core block editor, you can inspect selected site content and create new drafts with headings, paragraphs and lists only. Review the proposed content and confirm the site before saving. Existing pages stay untouched.
+
+Use `diviops_block_page_create_draft` when the connected site offers it. Reuse the same request ID for a retry. If the result is uncertain, check the existing drafts before requesting another.
 
 ### MCP 1.5.86 release note
 

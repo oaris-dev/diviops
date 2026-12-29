@@ -1735,6 +1735,26 @@ trait DiviOps_Agent_Meta {
 			'capabilities'   => $capabilities,
 		];
 
+		// Core drafts negotiate separately from reads. Legacy clients
+		// keep their refusal and cannot infer readiness from registered tools.
+		if ( ! $divi_active ) {
+			$reads = [];
+			if ( '1' === $request->get_param( 'core_reads_version' ) && self::check_read_permission() ) {
+				$draft = '1' === $request->get_param( 'block_drafts_version' ) && self::can_create_block_draft();
+				$response['core_reads_version'] = 1;
+				$reads = [ 'page_list' => true, 'page_get' => true, 'page_get_bounded_utf8_v1' => true ];
+				if ( self::check_menu_permission() ) {
+					$reads += [ 'menu_list' => true, 'menu_get' => true ];
+				}
+			}
+			if ( ! empty( $draft ) ) {
+				$response['block_drafts_version'] = 1;
+				$reads['block_page_create_draft'] = true;
+			}
+			$response['capabilities'] = (object) $reads;
+			return rest_ensure_response( $response );
+		}
+
 		// ADR-003 / ADR-007 extensions: when a Pro plugin is installed it
 		// contributes additional handshake fields via this filter. Free-
 		// only sites receive no filter callbacks → no Pro fields → the
