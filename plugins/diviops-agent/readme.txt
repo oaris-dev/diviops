@@ -3,7 +3,7 @@ Contributors: diviops
 Tags: divi, mcp, ai, rest-api, site-builder
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 1.5.62
+Stable tag: 1.5.63
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -101,7 +101,7 @@ The plugin can be installed and its dashboard inspected independently, but the A
 
 = Does this plugin require Divi? =
 
-Divi layouts require active Divi 5. Pair MCP Server 1.5.87 with Free Agent 1.5.62. WordPress without Divi is available as an early preview on WordPress 6.5 to 7.2. With the core block editor, you can inspect selected site content and create new drafts with headings, paragraphs and lists only. Review the proposed content and confirm the site before saving. Existing pages stay untouched.
+Divi layouts require active Divi 5. Pair MCP Server 1.5.88 with Free Agent 1.5.63. WordPress without Divi is still an early preview on WordPress 6.5 to 7.2. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Review the content, button destinations and image choices before saving. Existing pages stay untouched. With theme layout enabled, only large landscape photos can become wide, and only if your theme supports it. The preview explains which images stay at their normal alignment and why. Where available, your theme’s own spacing presets add room between sections.
 
 = Can I still edit the result in Divi? =
 
@@ -123,6 +123,11 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 4. The Free dashboard shows setup steps, installed components and what the optional Pro add-on offers.
 
 == Changelog ==
+
+= 1.5.63 =
+
+* Pair MCP Server 1.5.88 with Free Agent 1.5.63. WordPress without Divi is still an early preview on WordPress 6.5 to 7.2. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Review the content, button destinations and image choices before saving. Existing pages stay untouched.
+* With theme layout enabled, only large landscape photos can become wide, and only if your theme supports it. The preview explains which images stay at their normal alignment and why. Where available, your theme’s own spacing presets add room between sections.
 
 = 1.5.62 =
 
@@ -435,6 +440,10 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 * Keeps `Stable tag` aligned with the plugin header version.
 
 == Upgrade Notice ==
+
+= 1.5.63 =
+
+Update the MCP server to 1.5.88 to create drafts with layouts and Media Library images without Divi.
 
 = 1.5.62 =
 

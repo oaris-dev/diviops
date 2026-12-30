@@ -1750,6 +1750,13 @@ trait DiviOps_Agent_Meta {
 			if ( ! empty( $draft ) ) {
 				$response['block_drafts_version'] = 1;
 				$reads['block_page_create_draft'] = true;
+				if ( self::draft_blocks_available( true ) ) {
+					$reads['block_draft_layout_v1'] = true;
+					$reads['block_draft_theme_v1'] = true;
+					if ( self::draft_blocks_available( true, true ) ) {
+						$reads['block_draft_image_v1'] = true;
+					}
+				}
 			}
 			$response['capabilities'] = (object) $reads;
 			return rest_ensure_response( $response );

@@ -18,9 +18,9 @@ Choose a connection guide for [Claude Code](https://github.com/oaris-dev/diviops
 
 Before your first write, follow the [connection check](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#step-5-test-connection) and confirm the target URL matches the site you intend to edit. If you use a known page to check the site, compare its full permalink.
 
-**WordPress without Divi (development preview).** When Divi is inactive or absent, the updated Free Agent and stdio server negotiate read access. Confirm the site with `diviops_meta_ping` and `diviops_meta_info`. Use `diviops_page_list` and `diviops_page_get` for permitted pages and posts. Classic menu management permission also enables `diviops_menu_list` and `diviops_menu_get`. Existing Divi markup is raw content. No existing page edits, provider workflows or block navigation in this mode. The launcher remains health-only. Legacy connections cannot create block drafts. Update both components and reconnect after changing themes or permissions.
+**WordPress without Divi (early preview).** When Divi is inactive or absent, the updated Free Agent and stdio server negotiate read access. Confirm the site with `diviops_meta_ping` and `diviops_meta_info`. Use `diviops_page_list` and `diviops_page_get` for permitted pages and posts. Classic menu management permission also enables `diviops_menu_list` and `diviops_menu_get`. Existing Divi markup is raw content. No existing page edits, provider workflows or block navigation in this mode. The launcher remains health-only. Legacy connections cannot create block drafts. Update both components and reconnect after changing themes or permissions.
 
-**First block draft.** If the site supports the core page editor and you can create pages, ask for a preview with `diviops_block_page_create_draft`. Use a unique request ID of 16–80 letters, digits, underscores or hyphens. The tool accepts a title and up to 30 plain headings, paragraphs or bullet lists. Review the site address and the complete outline before approving. Only then repeat the same request with the returned site URL and confirmation and set `dry_run` to false. Open the draft in WordPress to edit it. Nothing is published.
+**First block draft.** If the site supports the core page editor and you can create pages, ask for a preview with `diviops_block_page_create_draft`. Use a unique request ID of 16–80 letters, digits, underscores or hyphens. On WordPress 6.5 to 7.2, pair MCP Server 1.5.88 with Free Agent 1.5.63 for headings, paragraphs, lists, groups, columns, buttons and existing Media Library images. Turn on `theme_layout` to request theme spacing and wide alignment for eligible landscape photos. Review the site address, outline, links, images, alignment and alternative text before approving. Only then repeat the same request with the returned site URL and confirmation and set `dry_run` to false. Open the draft in WordPress to edit it. Nothing is published.
 
 After an interrupted response, retry with the **same request ID and content**. A pending or changed draft needs manual inspection. Never create a new request to work around an uncertain save.
 
@@ -530,6 +530,14 @@ Common quick fixes — full reference in [troubleshooting.md](../docs/troublesho
 - For published server versions, run `npm view @diviops/mcp-server versions --json`. [npm registry metadata](https://registry.npmjs.org/@diviops%2fmcp-server)
 - For plugin and skill updates shipped alongside the server, see the [public distribution releases](https://github.com/oaris-dev/diviops/releases).
 - The [archive through MCP 1.5.77](https://github.com/oaris-dev/diviops/blob/v1.5.95/diviops-server/README.md#mcp-1577-release-note) preserves the original version notes and their qualification limits. The 1.5.67 note refers to the [WP-CLI command tiers](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#wp-cli-security).
+
+### MCP 1.5.88 release note
+
+Pair MCP Server 1.5.88 with Free Agent 1.5.63. WordPress without Divi is still an early preview on WordPress 6.5 to 7.2. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Review the content, button destinations and image choices before saving. Existing pages stay untouched.
+
+With theme layout enabled, only large landscape photos can become wide, and only if your theme supports it. The preview explains which images stay at their normal alignment and why. Where available, your theme’s own spacing presets add room between sections.
+
+Updated third-party packages to versions with security fixes.
 
 ### MCP 1.5.87 release note
 

@@ -466,6 +466,11 @@ export class WPClient {
         if (ready && advertised[key] === true) result.capabilities[key] = true;
       }
       if (drafts) result.capabilities.block_page_create_draft = true;
+      if (drafts && advertised.block_draft_layout_v1 === true) {
+        result.capabilities.block_draft_layout_v1 = true;
+        if (advertised.block_draft_theme_v1 === true) result.capabilities.block_draft_theme_v1 = true;
+        if (advertised.block_draft_image_v1 === true) result.capabilities.block_draft_image_v1 = true;
+      }
       result.pro_active = false;
       result.available_targets = {};
       result.active_modules = {};

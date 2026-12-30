@@ -7934,17 +7934,33 @@ function registerProTools(): void {
   );
 }
 
-function registerBlockDraft(): void {
+function registerBlockDraft(layout: boolean, images: boolean, theme: boolean): void {
+  const text = z.union([
+    z.object({ type: z.enum(["heading", "paragraph"]), text: z.string().min(1).max(1500) }).strict(),
+    z.object({ type: z.literal("list"), items: z.array(z.string().min(1).max(300)).min(1).max(12) }).strict(),
+  ]);
+  const button = z.object({
+    type: z.literal("button"), text: z.string().min(1).max(100),
+    url: z.string().min(1).max(512).describe("HTTPS or site-relative path starting with one slash."),
+  }).strict();
+  const buttons = z.object({ type: z.literal("buttons"), children: z.array(button).min(1).max(3) }).strict();
+  const image = z.object({
+    type: z.literal("image"), attachment_id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    alt: z.string().max(300).describe("Plain alternative text. Use an empty string only for a decorative image."),
+  }).strict();
+  const leaf = images ? z.union([text, image]) : text;
+  const column = z.object({ type: z.literal("column"), children: z.array(z.union([leaf, buttons])).min(1).max(30) }).strict();
+  const columns = z.object({ type: z.literal("columns"), children: z.array(column).min(1).max(3) }).strict();
+  const content = z.union([leaf, buttons, columns]);
+  const group = z.object({ type: z.literal("group"), children: z.array(content).min(1).max(30) }).strict();
   const name = "diviops_block_page_create_draft";
   registerPluginTool(name, {
-    description: "Preview a new unpublished WordPress block page with a unique request_id. Show the user the site URL, title and full outline. Only after explicit user approval, repeat the same input with dry_run false, site_url and confirmation from the preview. Reuse that request_id on retry. Never edits or publishes existing pages.",
+    description: "Preview a new unpublished WordPress block page with a unique request_id. Show the user the site URL, title and full outline. Only after explicit user approval, repeat the same input with dry_run false, site_url and confirmation from the preview. Reuse that request_id on retry. Never edits or publishes existing pages." + (layout ? " Up to 30 entries total. Show every button destination before approval. Use outer groups, up to three columns and up to three buttons per buttons block." : "") + (images ? " Use existing local Media Library images only. Confirm each attachment ID and alt text. No uploads or external image URLs." : ""),
     inputSchema: {
       request_id: z.string().regex(/^[A-Za-z0-9_-]{16,80}$/),
       title: z.string().min(1).max(160),
-      blocks: z.array(z.union([
-        z.object({ type: z.enum(["heading", "paragraph"]), text: z.string().min(1).max(1500) }).strict(),
-        z.object({ type: z.literal("list"), items: z.array(z.string().min(1).max(300)).min(1).max(12) }).strict(),
-      ])).min(1).max(30),
+      ...(theme ? { theme_layout: z.boolean().optional().describe("Opt in to wide landscape images large enough for a known theme width outside columns, and extra theme spacing between sections. Show each image alignment and reason from the preview before approval.") } : {}),
+      blocks: z.array(layout ? z.union([content, group]) : text).min(1).max(30),
       dry_run: z.boolean().default(true),
       site_url: z.string().optional(),
       confirmation: z.string().optional(),
@@ -7977,7 +7993,7 @@ export function finalizeProductionRegistryForHandshake(
   if (state.kind === "ok" && state.wordpressOnly) {
     const allowed = new Set(["diviops_meta_ping", "diviops_meta_info"]);
     if (state.capabilities.block_page_create_draft === true) {
-      registerBlockDraft();
+      registerBlockDraft(state.capabilities.block_draft_layout_v1 === true, state.capabilities.block_draft_image_v1 === true, state.capabilities.block_draft_theme_v1 === true);
       allowed.add("diviops_block_page_create_draft");
     }
     for (const slug of ["page_list", "page_get", "menu_list", "menu_get"]) {

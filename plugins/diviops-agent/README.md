@@ -10,6 +10,12 @@ Divi is a registered trademark of Elegant Themes, Inc. DiviOps Agent is not affi
 
 > For external MCP clients, configure the [DiviOps MCP Server](../../../diviops-server/). The saved Slot preview inside the Divi Builder uses this plugin directly.
 
+## 1.5.63 release note
+
+Pair MCP Server 1.5.88 with Free Agent 1.5.63. WordPress without Divi is still an early preview on WordPress 6.5 to 7.2. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Review the content, button destinations and image choices before saving. Existing pages stay untouched.
+
+With theme layout enabled, only large landscape photos can become wide, and only if your theme supports it. The preview explains which images stay at their normal alignment and why. Where available, your theme’s own spacing presets add room between sections.
+
 ## 1.5.62 release note
 
 - Pair MCP Server 1.5.87 with Free Agent 1.5.62. WordPress without Divi is available as an early preview on WordPress 6.5 to 7.2. With the core block editor, you can inspect selected site content and create new drafts with headings, paragraphs and lists only. Review the proposed content and confirm the site before saving. Existing pages stay untouched.

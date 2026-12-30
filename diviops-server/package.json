@@ -1,6 +1,6 @@
 {
   "name": "@diviops/mcp-server",
-  "version": "1.5.87",
+  "version": "1.5.88",
   "description": "MCP server for Divi 5 on WordPress. List pages, inspect presets and edit native Divi modules through the DiviOps Agent plugin.",
   "type": "module",
   "main": "dist/index.js",
@@ -60,19 +60,19 @@
     "node": ">=22.0.0"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.0",
-    "@modelcontextprotocol/sdk": "^1.31.0",
-    "body-parser": "2.3.0",
-    "fast-uri": "3.1.8",
-    "hono": "4.13.7",
-    "ip-address": "10.7.1",
+    "@hono/node-server": "2.1.13",
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "body-parser": "2.4.0",
+    "fast-uri": "3.1.9",
+    "hono": "4.13.28",
+    "ip-address": "10.7.8",
     "proxy-addr": "2.0.8",
-    "zod": "^4.3.6"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.0.0",
-    "@modelcontextprotocol/core": "2.0.0",
-    "@modelcontextprotocol/server": "2.0.0",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/core": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@types/node": "^22.0.0",
     "playwright-core": "1.62.1",
     "typescript": "^5.7.0"
