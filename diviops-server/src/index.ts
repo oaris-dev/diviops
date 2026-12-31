@@ -7995,6 +7995,26 @@ export function finalizeProductionRegistryForHandshake(
     if (state.capabilities.block_page_create_draft === true) {
       registerBlockDraft(state.capabilities.block_draft_layout_v1 === true, state.capabilities.block_draft_image_v1 === true, state.capabilities.block_draft_theme_v1 === true);
       allowed.add("diviops_block_page_create_draft");
+      if (state.capabilities.block_page_edit_text === true) {
+        const name = "diviops_block_page_edit_text";
+        allowed.add(name);
+        registerPluginTool(name, {
+          description: "Preview a single plain WordPress heading or paragraph change. Count all blocks from zero at each level, including unsupported blocks. Count each non-empty classic HTML fragment once. Ignore whitespace-only separators. Show page title, address, status, effect, old and new text. After explicit approval repeat with dry_run false and confirmation. Published, scheduled and private pages require separate explicit visibility approval. Never retry a refused save automatically.",
+          inputSchema: {
+            page_id: z.number().int().positive(),
+            block_path: z.array(z.number().int().nonnegative()).min(1).max(11),
+            new_text: z.string().min(1).max(1500),
+            dry_run: z.boolean().default(true),
+            confirmation: z.string().optional(),
+            approve_visibility: z.boolean().default(false),
+          },
+          annotations: { destructiveHint: true, idempotentHint: false },
+          _meta: { idempotent: "false" },
+        }, async (args: Record<string, unknown>) => {
+          const result = await wp.requestEnveloped("/block-page/text", { method: "POST", body: args });
+          return { content: [{ type: "text" as const, text: serializeEnvelope(result, name) }] };
+        });
+      }
     }
     for (const slug of ["page_list", "page_get", "menu_list", "menu_get"]) {
       if (state.capabilities[slug] === true) allowed.add("diviops_" + slug);

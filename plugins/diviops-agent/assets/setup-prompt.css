@@ -1,0 +1,15 @@
+.diviops-admin #diviops-setup-prompt {
+	display: block;
+	padding: 10px 12px;
+	margin: 8px 0 16px;
+	line-height: 1.5;
+}
+.diviops-admin #diviops-copy-status {
+	margin-inline-start: 8px;
+}
+.diviops-admin section[aria-labelledby="diviops-first-steps-title"] > p:last-child {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-bottom: 24px;
+}

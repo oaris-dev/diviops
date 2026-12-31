@@ -3,7 +3,7 @@ Contributors: diviops
 Tags: divi, mcp, ai, rest-api, site-builder
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 1.5.63
+Stable tag: 1.5.64
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -101,7 +101,7 @@ The plugin can be installed and its dashboard inspected independently, but the A
 
 = Does this plugin require Divi? =
 
-Divi layouts require active Divi 5. Pair MCP Server 1.5.88 with Free Agent 1.5.63. WordPress without Divi is still an early preview on WordPress 6.5 to 7.2. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Review the content, button destinations and image choices before saving. Existing pages stay untouched. With theme layout enabled, only large landscape photos can become wide, and only if your theme supports it. The preview explains which images stay at their normal alignment and why. Where available, your theme’s own spacing presets add room between sections.
+Divi layouts require active Divi 5. Use Free Agent 1.5.64 with MCP Server 1.5.89. On WordPress 6.5 to 7.2 without active Divi, you can now change the text of one plain heading or paragraph on an existing block-editor page. This is an early preview. You see the proposed change and confirm it before anything is saved. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Choose a heading or paragraph at the top level or inside groups and columns. Text with links, bold or other formatting, locked blocks, bound blocks and synced patterns cannot be edited. Edits to published pages go live immediately. DiviOps keeps a recovery revision with the previous content. If your site uses a page cache or CDN, check the public page after editing. Clear that cache if the old text still appears.
 
 = Can I still edit the result in Divi? =
 
@@ -123,6 +123,14 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 4. The Free dashboard shows setup steps, installed components and what the optional Pro add-on offers.
 
 == Changelog ==
+
+= 1.5.64 =
+
+* Use Free Agent 1.5.64 with MCP Server 1.5.89. On WordPress 6.5 to 7.2 without active Divi, you can now change the text of one plain heading or paragraph on an existing block-editor page. This is an early preview. You see the proposed change and confirm it before anything is saved.
+* Edits to published pages go live immediately. DiviOps keeps a recovery revision with the previous content.
+* Choose a heading or paragraph at the top level or inside groups and columns. Text with links, bold or other formatting, locked blocks, bound blocks and synced patterns cannot be edited.
+* If your site uses a page cache or CDN, check the public page after editing. Clear that cache if the old text still appears.
+* The Overview page now has a setup prompt you can copy into your AI agent. Enter your Application Password privately in your client.
 
 = 1.5.63 =
 
@@ -440,6 +448,10 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 * Keeps `Stable tag` aligned with the plugin header version.
 
 == Upgrade Notice ==
+
+= 1.5.64 =
+
+Update MCP Server to 1.5.89 to preview and confirm plain text edits without Divi. Published page edits go live immediately.
 
 = 1.5.63 =
 

@@ -3,7 +3,7 @@
  * Plugin Name: DiviOps Agent
  * Plugin URI: https://diviops.com/
  * Description: Connect your AI assistant to WordPress to build and maintain native Divi 5 sites. Requires the separate DiviOps MCP server.
- * Version: 1.5.63
+ * Version: 1.5.64
  * Author: oaris.de
  * Author URI: https://oaris.de
  * Text Domain: diviops-agent
@@ -33,6 +33,7 @@ require_once __DIR__ . '/includes/trait-meta.php';
 require_once __DIR__ . '/includes/trait-module-schema.php';
 require_once __DIR__ . '/includes/trait-menu.php';
 require_once __DIR__ . '/includes/trait-block-draft.php';
+require_once __DIR__ . '/includes/trait-block-text.php';
 require_once __DIR__ . '/includes/trait-page.php';
 require_once __DIR__ . '/includes/trait-page-settings.php';
 require_once __DIR__ . '/includes/trait-custom-css.php';
@@ -65,6 +66,7 @@ class DiviOps_Agent {
 	use DiviOps_Agent_Menu;
 	use DiviOps_Agent_ModuleSchema;
 	use DiviOps_Agent_Block_Draft;
+	use DiviOps_Agent_Block_Text;
 	use DiviOps_Agent_Page;
 	use DiviOps_Agent_PageSettings;
 	use DiviOps_Agent_Custom_CSS;
@@ -82,7 +84,7 @@ class DiviOps_Agent {
 	 * Plugin version — surfaced in /handshake for self-diagnosis only;
 	 * server no longer gates on it (capability map is the gate).
 	 */
-	const VERSION = '1.5.63';
+	const VERSION = '1.5.64';
 
 	/**
 	 * Minimum MCP server version this plugin is compatible with.
@@ -695,6 +697,11 @@ class DiviOps_Agent {
 
 		// Divi availability guard — still requires auth to avoid exposing plugin status.
 		if ( ! function_exists( 'et_get_option' ) ) {
+			register_rest_route( self::REST_NAMESPACE, '/block-page/text', [
+				'methods' => 'POST',
+				'permission_callback' => [ __CLASS__, 'can_create_block_draft' ],
+				'callback' => [ __CLASS__, 'block_page_edit_text' ],
+			] );
 			register_rest_route( self::REST_NAMESPACE, '/block-page/draft', [
 				'methods' => 'POST',
 				'permission_callback' => [ __CLASS__, 'can_create_block_draft' ],
@@ -2134,6 +2141,10 @@ class DiviOps_Agent {
 			return;
 		}
 		wp_enqueue_style( 'diviops-agent-admin', plugins_url( 'assets/admin.css', __FILE__ ), [ 'dashicons' ], self::VERSION );
+		if ( current_user_can( 'manage_options' ) && ( ! isset( $_GET['view'] ) || 'design-system' !== $_GET['view'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only view.
+			wp_enqueue_style( 'diviops-setup-prompt', plugins_url( 'assets/setup-prompt.css', __FILE__ ), [ 'diviops-agent-admin' ], self::VERSION );
+			wp_enqueue_script( 'diviops-setup-prompt', plugins_url( 'assets/setup-prompt.js', __FILE__ ), [], self::VERSION, true );
+		}
 		if ( current_user_can( 'manage_options' ) && function_exists( 'et_get_option' ) && isset( $_GET['view'] ) && is_string( $_GET['view'] ) && 'design-system' === $_GET['view'] && 'design-system' === sanitize_key( wp_unslash( $_GET['view'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Fixed read-only navigation; exact-token guard rejects normalization variants. No state change.
 			wp_enqueue_style( 'diviops-design-system', plugins_url( 'assets/design-system.css', __FILE__ ), [ 'diviops-agent-admin' ], self::VERSION );
 			wp_enqueue_script( 'diviops-design-system', plugins_url( 'assets/design-system.js', __FILE__ ), [], self::VERSION, true );
@@ -2363,16 +2374,43 @@ class DiviOps_Agent {
 						<p class="diviops-callout"><?php esc_html_e( 'Divi is not active. Activate the Divi theme to use Divi-dependent MCP tools.', 'diviops-agent' ); ?></p>
 					<?php endif; ?>
 					<section aria-labelledby="diviops-first-steps-title">
-						<h2 id="diviops-first-steps-title"><?php esc_html_e( 'Start with one editable page', 'diviops-agent' ); ?></h2>
-						<p><?php esc_html_e( 'Free includes the tools and guidance for your first native Divi draft. Connect your AI client, load its authoring skill, then verify the result on a staging site.', 'diviops-agent' ); ?></p>
+						<h2 id="diviops-first-steps-title"><?php esc_html_e( 'Connect your AI agent', 'diviops-agent' ); ?></h2>
+						<?php
+						// Include the public installation path, omitting user info, query and fragment.
+						$public_address = static function ( $raw ) {
+							$url = wp_parse_url( $raw );
+							if ( ! isset( $url['scheme'], $url['host'] ) || ! in_array( $url['scheme'], [ 'http', 'https' ], true ) || ! preg_match( '/^[a-z0-9.\[\]:-]+$/iD', $url['host'] ) ) {
+								return '';
+							}
+							return $url['scheme'] . '://' . $url['host'] . ( isset( $url['port'] ) ? ':' . $url['port'] : '' ) . ( $url['path'] ?? '' );
+						};
+						// Core REST uses home. The Agent reports siteurl, which may have a separate path.
+						$address = $public_address( get_home_url() );
+						$installation = $public_address( get_site_url() );
+						$split = '';
+						if ( $installation && $installation !== $address ) {
+							/* translators: %s: WordPress installation address reported by the Agent. */
+							$split = sprintf( __( ' Use the public address for the connection. For the site check, confirm the separate WordPress installation address %s with me and compare the reported address to it.', 'diviops-agent' ), $installation );
+						}
+						$prompt = sprintf(
+							/* translators: 1: public connection address, 2: optional instructions for a separate installation. */
+							__( 'Help me connect DiviOps to WordPress at %1$s. Ask me to confirm this address before you connect.%2$s Follow https://diviops.com/docs/#choose-client and use Node.js 22 or newer and the official package @diviops/mcp-server. Keep existing connections. Ask before changing any client settings. If you cannot configure this client, guide me through manual setup. I will enter credentials privately in the client or a local secret store. Never ask me to paste an Application Password into chat. Run diviops_meta_ping and diviops_meta_info and check the site address against my target. Stop on a mismatch or unavailable address. Confirm which tools and skills are available. Stop before changing any content.', 'diviops-agent' ),
+							$address ?: __( 'the site I confirm privately', 'diviops-agent' ),
+							$split
+						);
+						?>
+						<p><label for="diviops-setup-prompt"><?php esc_html_e( 'Give your AI agent this setup prompt. Keep your credentials out of chat.', 'diviops-agent' ); ?></label></p>
+						<textarea class="large-text" id="diviops-setup-prompt" rows="6" readonly><?php echo esc_textarea( $prompt ); ?></textarea>
+						<button disabled type="button" class="button button-primary" id="diviops-copy-setup" data-copied="<?php esc_attr_e( 'Copied', 'diviops-agent' ); ?>" data-manual="<?php esc_attr_e( 'Copy the selected text manually.', 'diviops-agent' ); ?>"><?php esc_html_e( 'Copy setup prompt', 'diviops-agent' ); ?></button>
+						<span role="status" id="diviops-copy-status"></span>
 						<ol>
-							<li><strong><?php esc_html_e( 'Connect your AI client.', 'diviops-agent' ); ?></strong> <?php esc_html_e( 'Choose your client and configure its WordPress connection using an Application Password.', 'diviops-agent' ); ?></li>
-							<li><strong><?php esc_html_e( 'Load the Divi authoring skill.', 'diviops-agent' ); ?></strong> <?php esc_html_e( 'Install the guidance for your chosen client, restart or open a fresh session, and confirm it can read the skill.', 'diviops-agent' ); ?></li>
-							<li><strong><?php esc_html_e( 'Verify, then build.', 'diviops-agent' ); ?></strong> <?php esc_html_e( 'Check the target site and create the native verification draft. Once that passes, try a small service-page brief and review it in Divi.', 'diviops-agent' ); ?></li>
+							<li><?php esc_html_e( 'Copy the setup prompt into your AI agent. For manual setup, choose your client below.', 'diviops-agent' ); ?></li>
+							<li><?php esc_html_e( 'Enter your Application Password privately when your client asks.', 'diviops-agent' ); ?></li>
+							<li><?php echo $divi_active ? esc_html__( 'Check the site address, then review your first draft in the Divi Visual Builder.', 'diviops-agent' ) : esc_html__( 'Check the site address, then review your first draft in the WordPress block editor (early preview).', 'diviops-agent' ); ?></li>
 						</ol>
 						<p>
-							<a href="<?php echo esc_url( $docs_url . '#choose-client' ); ?>" target="_blank" rel="noopener noreferrer" class="button button-primary"><?php esc_html_e( 'Choose your client', 'diviops-agent' ); ?></a>
-							<a href="<?php echo esc_url( $docs_url . '#first-draft' ); ?>" target="_blank" rel="noopener noreferrer" class="button"><?php esc_html_e( 'Verify your first draft', 'diviops-agent' ); ?></a>
+							<a href="<?php echo esc_url( $docs_url . '#choose-client' ); ?>" target="_blank" rel="noopener noreferrer" class="button"><?php esc_html_e( 'Choose your client', 'diviops-agent' ); ?></a>
+							<a href="<?php echo esc_url( $divi_active ? $docs_url . '#first-draft' : 'https://github.com/oaris-dev/diviops/blob/main/SETUP.md#block-editor-preview' ); ?>" target="_blank" rel="noopener noreferrer" class="button"><?php echo $divi_active ? esc_html__( 'Verify your first draft', 'diviops-agent' ) : esc_html__( 'Block editor preview guide', 'diviops-agent' ); ?></a>
 						</p>
 					</section>
 					<section aria-labelledby="diviops-installation-title">

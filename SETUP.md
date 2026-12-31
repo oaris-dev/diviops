@@ -50,7 +50,17 @@ not to let the assistant guess native Divi markup.
 2. For a manual alternative, download [diviops-agent.zip](diviops-agent.zip) from this distribution and upload it via **WP Admin → Plugins → Add New → Upload Plugin** and activate it.
 3. Confirm **DiviOps Agent** is active in Plugins. The [connection check](#step-5-test-connection) below verifies the selected target after client setup.
 
-> **Without active Divi** — Pair MCP Server 1.5.88 with Free Agent 1.5.63. WordPress without Divi is still an early preview on WordPress 6.5 to 7.2. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Review the content, button destinations and image choices before saving. Existing pages stay untouched. With theme layout enabled, only large landscape photos can become wide, and only if your theme supports it. The preview explains which images stay at their normal alignment and why. Where available, your theme’s own spacing presets add room between sections. Use an account that can create pages. The separate Gutenberg plugin must be inactive. Skip the Divi-specific steps and ask for a block draft after checking the connection. If the draft tool is unavailable, stop and check the editor, permissions and installed versions.
+### Block editor preview
+
+Use Free Agent 1.5.64 with MCP Server 1.5.89. This early preview works on WordPress 6.5 to 7.2 without active Divi. Use the core block editor with the separate Gutenberg plugin inactive. Follow the connection steps below, then confirm the site address and available tools. Skip the Divi-specific steps.
+
+**Create a draft.** Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Review the outline, links, images and alternative text before confirming. With theme layout enabled, only large landscape photos can become wide, and only if the theme supports it. Open the saved draft in WordPress to review it.
+
+**Edit one text block.** Choose a heading or paragraph at the top level or inside groups and columns. Text with links, bold or other formatting, locked blocks, bound blocks and synced patterns cannot be edited. Ask your agent to show the page title, address, status and old and new text. Confirm only if the preview matches your intent. Pages containing Divi content are excluded.
+
+**Check visibility.** Published, scheduled and private pages require separate approval. Edits to published pages go live immediately. DiviOps keeps a recovery revision with the previous content. Scheduled pages keep their schedule and private pages stay private. Keep at least two revisions enabled. Resolve editor locks or newer autosaves before trying again.
+
+If your site uses a page cache or CDN, check the public page after editing. Clear that cache if the old text still appears.
 
 ### Free plugin updates
 

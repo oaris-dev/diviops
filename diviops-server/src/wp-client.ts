@@ -264,6 +264,8 @@ export class WPClient {
     const fetchOptions: RequestInit = {
       method,
       headers: {
+        ...(this.coreMode?.drafts && method === 'POST' && endpoint === '/block-page/text'
+          ? { 'X-DiviOps-Block-Text': '1' } : {}),
         ...(this.coreMode?.drafts && method === 'POST' && endpoint === '/block-page/draft'
           ? { 'X-DiviOps-Block-Drafts': '1' } : {}),
         ...(this.coreMode?.ready && method === 'GET' && /^\/(page|menu)\/(list|get\/\d+)$/.test(endpoint)
@@ -439,7 +441,7 @@ export class WPClient {
   ): Promise<HandshakeResult> {
     const result = await this.request<HandshakeResult & { core_reads_version?: number; block_drafts_version?: number }>('/handshake', {
       method: 'POST',
-      body: { mcp_server_version: serverVersion, core_reads_version: '1', block_drafts_version: '1' },
+      body: { mcp_server_version: serverVersion, core_reads_version: '1', block_drafts_version: '1', block_text_version: '1' },
       signal,
     });
 
@@ -466,6 +468,7 @@ export class WPClient {
         if (ready && advertised[key] === true) result.capabilities[key] = true;
       }
       if (drafts) result.capabilities.block_page_create_draft = true;
+      if (drafts && advertised.block_page_edit_text === true) result.capabilities.block_page_edit_text = true;
       if (drafts && advertised.block_draft_layout_v1 === true) {
         result.capabilities.block_draft_layout_v1 = true;
         if (advertised.block_draft_theme_v1 === true) result.capabilities.block_draft_theme_v1 = true;

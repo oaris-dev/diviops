@@ -1750,6 +1750,9 @@ trait DiviOps_Agent_Meta {
 			if ( ! empty( $draft ) ) {
 				$response['block_drafts_version'] = 1;
 				$reads['block_page_create_draft'] = true;
+				if ( '1' === $request->get_param( 'block_text_version' ) ) {
+					$reads['block_page_edit_text'] = true;
+				}
 				if ( self::draft_blocks_available( true ) ) {
 					$reads['block_draft_layout_v1'] = true;
 					$reads['block_draft_theme_v1'] = true;
