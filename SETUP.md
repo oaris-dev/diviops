@@ -52,7 +52,7 @@ not to let the assistant guess native Divi markup.
 
 ### Block editor preview
 
-Use Free Agent 1.5.64 with MCP Server 1.5.89. This early preview works on WordPress 6.5 to 7.2 without active Divi. Use the core block editor with the separate Gutenberg plugin inactive. Follow the connection steps below, then confirm the site address and available tools. Skip the Divi-specific steps.
+Use Free Agent 1.5.65 with MCP Server 1.5.89. This early preview works on WordPress 6.5 to 7.2 without active Divi. Use the core block editor with the separate Gutenberg plugin inactive. Follow the connection steps below, then confirm the site address and available tools. Skip the Divi-specific steps.
 
 **Create a draft.** Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Review the outline, links, images and alternative text before confirming. With theme layout enabled, only large landscape photos can become wide, and only if the theme supports it. Open the saved draft in WordPress to review it.
 
@@ -415,15 +415,31 @@ Apply the same ownership and rollback checks when replacing the required sibling
 
 The skill's frontmatter version and the enclosing plugin package version are separate identities. Updating npm or the WordPress plugin does not update manual skill copies. Source migration alone is not evidence that a published package or installed client has migrated.
 
+## Choosing a connection
+
+DiviOps is independent of Elegant Themes. You can use it without turning on Divi MCP. Start with Free for an editable Divi draft or a change to an existing page. If you already use Divi MCP, you can use it to find repeated styles and turn them into presets.
+
+Three examples of when the optional DiviOps Pro add-on helps:
+
+- Transfer a reviewed design to an existing Theme Builder header on another site.
+- Review search titles and descriptions for 1–20 published pages with a supported SEO provider, then apply approved changes one page at a time.
+- Connect a campaign draft to a supported product with FluentCart, FluentCart Pro, the FluentCart Divi Modules add-on and compatible presets.
+
 ## Using DiviOps alongside Divi’s own MCP
 
-DiviOps works independently. If both connections are active, choose one writer for each page and one for the entire preset family of a module type. The other connection can inspect. Treat a pending approval as an edit in progress.
+DiviOps works independently. If both connections are active, choose one writer for each page and pause other preset writers across all families while saving a shared preset. The other connection can inspect. Treat a pending approval as an edit in progress.
 
 Before switching writers, finish or cancel pending edits. Read the saved page and shared presets again. Check the revision and checksum. If anything changed, compare the changes and prepare a fresh edit. Never replay a stale request. An approval covers only the request you approved. A page revision cannot restore shared presets.
 
 Presets created by earlier DiviOps versions may store their dates in a number format that Divi's own MCP does not accept. This can block preset edits through Divi's MCP for that module type. Your presets and pages are not damaged. New presets are not affected.
 
-If this happens, keep the presets intact and report the module type and error. Do not delete and recreate the presets.
+### If Divi MCP refuses a preset edit
+
+**Do not delete or recreate presets.** Back up the site first and try this on a copy. On one small site running Divi 5.21.0, saving just one preset in the Visual Builder corrected all the older dates we tested. Divi may add an empty default preset.
+
+Open **Manage Presets**, open a preset’s settings and choose **Save Preset** without changing any settings. Review the site-wide confirmation. Ask an administrator to rerun the preset date report and compare the results with the backup before retrying.
+
+If the dates are still flagged, anything else changed unexpectedly or the edit still fails, stop and report the module type, the report results and any error message.
 
 ## First-run native Divi verification
 
