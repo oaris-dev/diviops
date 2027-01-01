@@ -646,8 +646,7 @@ trait DiviOps_Agent_Core {
 	/**
 	 * Scan serialized content for block opener comments in document order.
 	 *
-	 * The pattern is a verbatim copy of the token grammar in
-	 * WP_Block_Parser::next_token() (wp-includes/class-wp-block-parser.php),
+	 * The pattern follows the pre-7.2 block delimiter grammar,
 	 * so scanned openers align 1:1 with the preorder of parse_blocks()
 	 * output (freeform HTML chunks produce no token and no named block).
 	 *

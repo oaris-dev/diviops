@@ -190,7 +190,7 @@ trait DiviOps_Agent_Page {
 		$content = $post->post_content;
 
 		// Parse WordPress blocks (Divi 5 uses the block format).
-		$blocks   = parse_blocks( $content );
+		$blocks   = self::stored_page_blocks( $content );
 		$counters = [];
 
 		// Flatten for readability while preserving hierarchy.
@@ -1455,6 +1455,113 @@ trait DiviOps_Agent_Page {
 		return self::envelope_success( $response );
 	}
 
+	/** Divi expands references on REST GET but not POST. Never target rendered copies. */
+	private static function stored_page_blocks( string $content ): array {
+		return false === strpos( $content, 'wp:divi/global-layout' )
+			? parse_blocks( $content )
+			: ( new WP_Block_Parser() )->parse( $content );
+	}
+
+	/**
+	 * Locate an indexed opener without reserializing siblings. Walk the public
+	 * parse tree and the original delimiters together. Core recovers from bad
+	 * markup, so require a complete match even after finding the target.
+	 */
+	private static function stored_module_scan( string $content, string $index = '' ): ?array {
+		if ( '' === $index && false === strpos( $content, 'wp:divi/global-layout' ) ) {
+			return [ 'search' => $content, 'match' => null ];
+		}
+		// Mask whole references, including saved child snapshots. Keep byte
+		// positions identical so selectors never splice a rendered document.
+		$search = '';
+		$from   = 0;
+		$hidden = null;
+		$pending = array_reverse( self::stored_page_blocks( $content ) );
+		$parents = [];
+		$counts  = [];
+		$offset  = 0;
+		$match   = null;
+		while ( preg_match( '~<!--\s*/?wp:~i', $content, $marker, PREG_OFFSET_CAPTURE, $offset ) ) {
+			$pos = $marker[0][1];
+			$end = strpos( $content, '-->', $pos );
+			if ( false === $end ) {
+				return null;
+			}
+			$offset  = $end + 3;
+			$comment = substr( $content, $pos, $offset - $pos );
+			if ( ! preg_match( '~\A<!--\s+(/?)wp:([a-z][a-z0-9_-]*(?:/[a-z][a-z0-9_-]*)?)\s+(?:(\{.*\})\s+)?(/?)-->\z~s', $comment, $parts ) ) {
+				return null;
+			}
+			$name = false === strpos( $parts[2], '/' ) ? 'core/' . $parts[2] : $parts[2];
+			$void = '/' === $parts[4];
+			if ( '/' === $parts[1] ) {
+				if ( $void || '' !== $parts[3] || $pending || ! $parents ) {
+					return null;
+				}
+				list( $parent, $pending ) = array_pop( $parents );
+				if ( $parent !== $name ) {
+					return null;
+				}
+				if ( count( $parents ) === $hidden ) {
+					$search .= str_repeat( ' ', $offset - $from );
+					$from = $offset;
+					$hidden = null;
+				}
+				continue;
+			}
+
+			do {
+				$block = array_pop( $pending );
+			} while ( $block && empty( $block['blockName'] ) );
+			$attrs = '' === $parts[3] ? [] : json_decode( $parts[3], true );
+			if ( ! is_array( $attrs ) || $name !== ( $block['blockName'] ?? null ) || $attrs !== $block['attrs'] ) {
+				return null;
+			}
+			if ( ! $void ) {
+				$parents[] = [ $name, $pending ];
+				$pending   = array_reverse( $block['innerBlocks'] );
+			} elseif ( $block['innerBlocks'] ) {
+				return null;
+			}
+
+			if ( null !== $hidden ) {
+				continue;
+			}
+			if ( 'divi/global-layout' === $name ) {
+				$search .= substr( $content, $from, $pos - $from );
+				if ( $void ) {
+					$search .= str_repeat( ' ', $offset - $pos );
+					$from = $offset;
+				} else {
+					$hidden = count( $parents ) - 1;
+					$from = $pos;
+				}
+				continue;
+			}
+			$type = self::module_target_type( $name );
+			$counts[ $type ] = ( $counts[ $type ] ?? 0 ) + 1;
+			if ( $index !== $type . ':' . $counts[ $type ] || ! self::is_supported_divi_module( $name ) ) {
+				continue;
+			}
+			// Count noncanonical openers, but retain the narrow bare Text exception.
+			$bare = '<!-- wp:divi/text /-->' === $comment;
+			if ( $bare || 0 === strpos( $comment, '<!-- wp:' . $name . ' {' ) ) {
+				$match = [
+					'pos'             => $pos,
+					'comment_end'     => $offset,
+					'comment'         => $comment,
+					'type'            => $type,
+					'is_self_closing' => $void,
+					'bare_text'       => $bare,
+				];
+			}
+		}
+		if ( $parents || array_filter( array_column( $pending, 'blockName' ) ) ) {
+			return null;
+		}
+		return [ 'search' => $search . substr( $content, $from ), 'match' => $match ];
+	}
+
 	/**
 	 * Update a specific module's attributes by admin label, text content, or auto_index.
 	 * Attrs use dot notation: "content.decoration.headingFont.h2.font.desktop.value.color" => "#ff0000"
@@ -1536,29 +1643,26 @@ trait DiviOps_Agent_Page {
 			? '"adminLabel":{"desktop":{"value":"' . $label . '"}}'
 			: '';
 
-		// For auto_index, parse "type:N" format. Validation happened inside
-		// resolve_module_target(); this only splits the already-validated string.
-		$ai_type   = '';
-		$ai_target = 0;
-		if ( 'auto_index' === $mode ) {
-			$parts     = explode( ':', $auto_index );
-			$ai_type   = $parts[0];
-			$ai_target = (int) $parts[1];
-			$tokenizer = new WP_Block_Parser();
-			$tokenizer->document = $content;
+		$all_matches = [];
+		$scan = self::stored_module_scan( $content, $auto_index );
+		$found_match = $scan['match'] ?? null;
+		if ( 'auto_index' === $mode && null === $found_match ) {
+			$preflight = self::assert_divi_full_content_safe_for_write( $content );
+			if ( is_wp_error( $preflight ) ) {
+				return self::envelope_from_content_write_error( $preflight );
+			}
 		}
 
-		// Scan all blocks in document order (matching get_page_layout's auto_index counting).
-		$all_matches   = []; // For label mode: collect all matches.
-		$found_match   = null; // The single match to apply.
-		$type_counters = []; // For auto_index mode.
-
+		if ( null === $scan && false !== strpos( $content, 'wp:divi/global-layout' ) ) {
+			return self::envelope_error( 'invalid_input', 'Cannot safely isolate global layouts. Check the stored block markup.', null, 400 );
+		}
+		$search = $scan['search'] ?? '';
 		$prefix_len = strlen( '<!-- wp:' );
 		$offset     = 0;
-		while ( false !== ( $pos = strpos( $content, '<!-- wp:', $offset ) ) ) {
+		while ( 'auto_index' !== $mode && false !== ( $pos = strpos( $search, '<!-- wp:', $offset ) ) ) {
 			$search_from = $pos + $prefix_len;
-			$comment_close = strpos( $content, '-->', $search_from );
-			if ( ! preg_match( '/\G([a-z0-9_-]+\/[a-z0-9_-]+)(?=\s|\/|-->)/i', $content, $name_match, 0, $search_from ) ) {
+			$comment_close = strpos( $search, '-->', $search_from );
+			if ( ! preg_match( '/\G([a-z0-9_-]+\/[a-z0-9_-]+)(?=\s|\/|-->)/i', $search, $name_match, 0, $search_from ) ) {
 				$offset = $search_from;
 				continue;
 			}
@@ -1570,56 +1674,30 @@ trait DiviOps_Agent_Page {
 			}
 			$type = self::module_target_type( $name );
 
-			$next_char = isset( $content[ $type_end + 1 ] ) ? $content[ $type_end + 1 ] : '';
-			$has_json  = ( ' ' === $content[ $type_end ] && '{' === $next_char );
-			if ( 'auto_index' === $mode ) {
-				// Count core-valid openers independently of narrow repair eligibility,
-				// including space/tab/newline before JSON and attribute-less pairs.
-				$tokenizer->offset = $pos;
-				[ $token_kind, $token_name, , $token_pos ] = $tokenizer->next_token();
-				if ( $token_pos !== $pos || ! in_array( $token_kind, [ 'block-opener', 'void-block' ], true ) ) {
-					// Do not step past malformed canonical JSON to a later target.
-					if ( $has_json ) {
-						break;
-					}
-					$offset = false !== $comment_close ? $comment_close + 3 : $type_end;
-					continue;
-				}
-				$type = self::module_target_type( $token_name );
-			} elseif ( ! $has_json && ( false === $comment_close
-				|| ! preg_match( '/\A\s+\/?-->\z/', substr( $content, $type_end, $comment_close + 3 - $type_end ) ) ) ) {
+			$next_char = isset( $search[ $type_end + 1 ] ) ? $search[ $type_end + 1 ] : '';
+			$has_json  = ( ' ' === $search[ $type_end ] && '{' === $next_char );
+			if ( ! $has_json && ( false === $comment_close
+				|| ! preg_match( '/\A\s+\/?-->\z/', substr( $search, $type_end, $comment_close + 3 - $type_end ) ) ) ) {
 				$offset = false !== $comment_close ? $comment_close + 3 : $type_end;
 				continue;
 			}
 
-			// Track auto_index counters per type (document order) — count ALL blocks
-			// including those without JSON attrs, to match parse_blocks() counting.
-			if ( ! isset( $type_counters[ $type ] ) ) {
-				$type_counters[ $type ] = 0;
-			}
-			$type_counters[ $type ]++;
-
-			// Only an explicitly indexed canonical bare text leaf may start
-			// with empty attrs. Do not treat malformed attrs as an empty object.
-			$bare_text = 'auto_index' === $mode && 'text' === $type
-				&& $type === $ai_type && $type_counters[ $type ] === $ai_target
-				&& substr_compare( $content, '<!-- wp:divi/text /-->', $pos, strlen( '<!-- wp:divi/text /-->' ) ) === 0;
-			if ( ! $has_json && ! $bare_text ) {
+			if ( ! $has_json ) {
 				// Skip to end of comment for non-JSON blocks.
-				$skip_end = strpos( $content, '-->', $pos );
+				$skip_end = strpos( $search, '-->', $pos );
 				$offset   = $skip_end ? $skip_end + 3 : $type_end;
 				continue;
 			}
 
-			$container  = strpos( $content, '-->', $pos );
+			$container  = strpos( $search, '-->', $pos );
 
 			if ( false === $container ) {
 				break;
 			}
 
-			$is_self_closing = '/' === substr( rtrim( substr( $content, $pos, $container - $pos ) ), -1 );
+			$is_self_closing = '/' === substr( rtrim( substr( $search, $pos, $container - $pos ) ), -1 );
 			$comment_end     = $container + 3;
-			$comment         = substr( $content, $pos, $comment_end - $pos );
+			$comment         = substr( $search, $pos, $comment_end - $pos );
 
 			$match_info = [
 				'pos'             => $pos,
@@ -1627,15 +1705,10 @@ trait DiviOps_Agent_Page {
 				'comment'         => $comment,
 				'type'            => $type,
 				'is_self_closing' => $is_self_closing,
-				'bare_text'       => $bare_text,
+				'bare_text'       => false,
 			];
 
-			if ( 'auto_index' === $mode ) {
-				if ( $type === $ai_type && $type_counters[ $type ] === $ai_target ) {
-					$found_match = $match_info;
-					break;
-				}
-			} elseif ( 'label' === $mode ) {
+			if ( 'label' === $mode ) {
 				if ( false !== strpos( $comment, $needle ) ) {
 					$all_matches[] = $match_info;
 				}
@@ -1957,7 +2030,7 @@ trait DiviOps_Agent_Page {
 			$ai_target = (int) $parts[1];
 		}
 
-		$blocks       = parse_blocks( $content );
+		$blocks       = self::stored_page_blocks( $content );
 		$type_counts  = [];
 		$flat_modules = [];
 		self::collect_readable_divi_blocks( $blocks, $flat_modules, $type_counts );
@@ -2029,6 +2102,9 @@ trait DiviOps_Agent_Page {
 	private static function collect_readable_divi_blocks( array $blocks, array &$flat_modules, array &$type_counts ) {
 		foreach ( $blocks as $block ) {
 			$name = isset( $block['blockName'] ) ? (string) $block['blockName'] : '';
+			if ( 'divi/global-layout' === $name ) {
+				continue;
+			}
 			if ( self::is_supported_divi_module( $name ) ) {
 				$type = self::module_target_type( $name );
 				if ( ! isset( $type_counts[ $type ] ) ) {
@@ -2068,6 +2144,9 @@ trait DiviOps_Agent_Page {
 		foreach ( $blocks as $index => $block ) {
 			$path = array_merge( $parent_path, [ $index ] );
 			$name = isset( $block['blockName'] ) ? (string) $block['blockName'] : '';
+			if ( 'divi/global-layout' === $name ) {
+				continue;
+			}
 			if ( self::is_supported_divi_module( $name ) ) {
 				$type = self::module_target_type( $name );
 				$type_counts[ $type ] = ( $type_counts[ $type ] ?? 0 ) + 1;
@@ -2204,7 +2283,7 @@ trait DiviOps_Agent_Page {
 	 * Safely move a parsed block and keep parent placeholder arrays aligned.
 	 */
 	private static function move_block_with_parser( string $content, array $source_target, array $target_target, string $position ) {
-		$blocks       = self::enrich_blocks_with_empty_object_paths( parse_blocks( $content ), $content );
+		$blocks       = self::enrich_blocks_with_empty_object_paths( self::stored_page_blocks( $content ), $content );
 		$entries      = [];
 		$type_counts  = [];
 		$mapping_error = self::validate_parser_move_placeholders( $blocks );
@@ -2340,6 +2419,7 @@ trait DiviOps_Agent_Page {
 	 * @return array|WP_Error    ['start', 'end', 'type', 'matched_by', 'target_desc'] or WP_Error.
 	 */
 	private static function find_block( $content, $label, $match_text, $auto_index, $occurrence = 1 ) {
+		$content = self::stored_module_scan( $content )['search'] ?? '';
 		// Determine targeting mode.
 		$mode = '';
 		if ( '' !== $auto_index ) {
@@ -2905,6 +2985,7 @@ trait DiviOps_Agent_Page {
 	 * @return array Array of ['start' => int, 'end' => int] positions.
 	 */
 	private static function find_all_sections( $content, $label = '', $match_text = '' ) {
+		$content = self::stored_module_scan( $content )['search'] ?? '';
 		$needle  = '' !== $label ? '"adminLabel":{"desktop":{"value":"' . $label . '"}}' : '';
 		$results = [];
 		$offset  = 0;
@@ -3214,6 +3295,14 @@ trait DiviOps_Agent_Page {
 				'auto_index'   => $auto_index,
 			];
 
+			if ( 'divi/global-layout' === $block['blockName'] ) {
+				$item['global_module_id'] = $attrs['globalModule'] ?? null;
+				$item['editable'] = false;
+				unset( $item['auto_index'] );
+				$result[] = $item;
+				continue;
+			}
+
 			// Only include full attrs in full mode.
 			if ( $full ) {
 				$item['attrs'] = $attrs;
@@ -3288,6 +3377,9 @@ trait DiviOps_Agent_Page {
 		for ( $i = 0; $i < $count; $i++ ) {
 			$block = &$blocks[ $i ];
 			$name  = isset( $block['blockName'] ) ? (string) $block['blockName'] : '';
+			if ( 'divi/global-layout' === $name ) {
+				continue;
+			}
 			$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : [];
 
 			// Auto-index counter: count every block of each type in document order.
@@ -3538,7 +3630,7 @@ trait DiviOps_Agent_Page {
 		$content = (string) $post->post_content;
 		return [
 			'post'   => $post,
-			'blocks' => self::enrich_blocks_with_empty_object_paths( parse_blocks( $content ), $content ),
+			'blocks' => self::enrich_blocks_with_empty_object_paths( self::stored_page_blocks( $content ), $content ),
 		];
 	}
 

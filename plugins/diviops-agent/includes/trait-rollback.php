@@ -152,6 +152,16 @@ trait DiviOps_Agent_Rollback {
 		];
 	}
 
+	// Recompute on read too. Older records advertised restore for every type.
+	private static function rollback_snapshot_restore_info( $post, array $info ): array {
+		if ( ! self::rollback_snapshot_supported_target( $post ) ) {
+			$info['restorable'] = false;
+			$info['reason']     = 'unsupported_post_type';
+			$info['message']    = 'DiviOps cannot restore snapshots for this post type. Keep a separate backup before editing.';
+		}
+		return $info;
+	}
+
 	private static function rollback_snapshot_plan_for_post_write( $post, string $tool, array $operation ): array {
 		$before = self::rollback_snapshot_before_from_post( $post );
 		unset( $before['value'] );
@@ -163,6 +173,7 @@ trait DiviOps_Agent_Rollback {
 			'tool'       => $tool,
 			'operation'  => (object) $operation,
 			'target'     => self::rollback_snapshot_target_from_post( $post ),
+			'restore'    => self::rollback_snapshot_restore_info( $post, [ 'restorable' => true ] ),
 			'before'     => $before,
 			'created_at' => null,
 			'expires_at' => null,
@@ -173,6 +184,7 @@ trait DiviOps_Agent_Rollback {
 		$plan = self::rollback_snapshot_plan_for_post_write( $post, $tool, $operation );
 		$plan['dry_run'] = false;
 		$plan['reason']  = 'noop';
+		$plan['restore']['restorable'] = false;
 		return $plan;
 	}
 
@@ -199,7 +211,7 @@ trait DiviOps_Agent_Rollback {
 				'byte_length'  => null,
 				'side_effects' => null,
 			],
-			'restore'        => [ 'restorable' => true, 'restored_at' => null, 'restored_by' => null ],
+			'restore'        => self::rollback_snapshot_restore_info( $post, [ 'restorable' => true, 'restored_at' => null, 'restored_by' => null ] ),
 			'cleanup'        => [ 'deleted_at' => null, 'deleted_by' => null ],
 		];
 
@@ -369,10 +381,10 @@ trait DiviOps_Agent_Rollback {
 				'checksum'    => sanitize_text_field( (string) ( $after['checksum'] ?? '' ) ),
 				'byte_length' => isset( $after['byte_length'] ) ? absint( $after['byte_length'] ) : null,
 			],
-			'restore'        => [
+			'restore'        => self::rollback_snapshot_restore_info( (object) $target, [
 				'restorable'  => (bool) ( $restore['restorable'] ?? false ),
 				'restored_at' => isset( $restore['restored_at'] ) ? sanitize_text_field( (string) $restore['restored_at'] ) : null,
-			],
+			] ),
 			'cleanup'        => [
 				'deleted_at' => isset( $cleanup['deleted_at'] ) ? sanitize_text_field( (string) $cleanup['deleted_at'] ) : null,
 			],

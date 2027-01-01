@@ -3,7 +3,7 @@ Contributors: diviops
 Tags: divi, mcp, ai, rest-api, site-builder
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 1.5.64
+Stable tag: 1.5.65
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -95,13 +95,17 @@ See the [DiviOps setup guide](https://diviops.com/docs/) for client configuratio
 
 Yes. The DiviOps MCP server connects compatible clients including Codex, Claude Code and Claude Desktop to this plugin. Client configuration and client access are separate from the WordPress plugin.
 
-= Does this plugin work without the MCP server? =
+= Do I need to enable Divi MCP? =
+
+No. DiviOps is independent of Elegant Themes and uses its own MCP server. If both connections are active, let only one edit a page or shared presets at a time. Finish or cancel pending changes and reload before switching.
+
+= Does this plugin work without the DiviOps MCP server? =
 
 The plugin can be installed and its dashboard inspected independently, but the AI workflow requires the separately installed MCP server and a compatible AI client.
 
 = Does this plugin require Divi? =
 
-Divi layouts require active Divi 5. Use Free Agent 1.5.64 with MCP Server 1.5.89. On WordPress 6.5 to 7.2 without active Divi, you can now change the text of one plain heading or paragraph on an existing block-editor page. This is an early preview. You see the proposed change and confirm it before anything is saved. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Choose a heading or paragraph at the top level or inside groups and columns. Text with links, bold or other formatting, locked blocks, bound blocks and synced patterns cannot be edited. Edits to published pages go live immediately. DiviOps keeps a recovery revision with the previous content. If your site uses a page cache or CDN, check the public page after editing. Clear that cache if the old text still appears.
+Divi layouts require active Divi 5. Use Free Agent 1.5.65 with MCP Server 1.5.89. On WordPress 6.5 to 7.2 without active Divi, you can now change the text of one plain heading or paragraph on an existing block-editor page. This is an early preview. You see the proposed change and confirm it before anything is saved. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Choose a heading or paragraph at the top level or inside groups and columns. Text with links, bold or other formatting, locked blocks, bound blocks and synced patterns cannot be edited. Edits to published pages go live immediately. DiviOps keeps a recovery revision with the previous content. If your site uses a page cache or CDN, check the public page after editing. Clear that cache if the old text still appears.
 
 = Can I still edit the result in Divi? =
 
@@ -123,6 +127,17 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 4. The Free dashboard shows setup steps, installed components and what the optional Pro add-on offers.
 
 == Changelog ==
+
+= 1.5.65 =
+
+Important fix: on pages with global modules, choosing a module by its position could change a different module on the same page. Update before making further edits like this. If something changed unexpectedly, compare the page with an earlier revision.
+
+Confirmed in 1.5.64. Earlier versions may be affected too.
+
+* Free Agent 1.5.65 fixes a problem on WordPress 7.2 where an agent could list a module but fail to find it again after a nested section. If the page markup is ambiguous, DiviOps stops instead of guessing.
+* Backup previews, write results and snapshot lists now tell you when DiviOps cannot restore a snapshot. This also applies to older Divi Library snapshots. Keep a separate backup before editing those layouts.
+* Global Divi modules are checked against the library item and the version stored in the module’s local settings.
+* The setup guide explains when to use each connection and what to do if older presets block an edit.
 
 = 1.5.64 =
 
@@ -448,6 +463,10 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 * Keeps `Stable tag` aligned with the plugin header version.
 
 == Upgrade Notice ==
+
+= 1.5.65 =
+
+Important fix: on pages with global modules, choosing a module by its position could change a different module on the same page. Update before making further edits like this. If something changed unexpectedly, compare the page with an earlier revision. Confirmed in 1.5.64. May affect older versions.
 
 = 1.5.64 =
 

@@ -67,7 +67,11 @@ trait DiviOps_Agent_Validate {
 					] );
 				}
 			}
-			$blocks   = parse_blocks( $content );
+			// Divi's front-end parser may expand a library reference or drop it
+			// entirely. Validate the stored wrapper before rendering can replace it.
+			$blocks = false !== strpos( $content, 'wp:divi/global-layout' )
+				? ( new WP_Block_Parser() )->parse( $content )
+				: parse_blocks( $content );
 			$registry = WP_Block_Type_Registry::get_instance();
 
 			$errors   = [];
@@ -135,8 +139,24 @@ trait DiviOps_Agent_Validate {
 			// ── Structural checks (errors) ─────────────────────────
 
 			if ( $is_divi_block ) {
-				// Unknown block type.
-				if ( ! $registry->get_registered( $name ) ) {
+				// Global layouts are library references, not registered module types.
+				$global = 'divi/global-layout' === $name;
+				if ( $global ) {
+					$id = $attrs['globalModule'] ?? null;
+					$valid_id = ( is_int( $id ) || is_string( $id ) )
+						&& (int) $id > 0 && (string) (int) $id === (string) $id;
+					$item = $valid_id ? get_post( (int) $id ) : null;
+					if ( ! $item || 'et_pb_layout' !== $item->post_type
+						|| in_array( $item->post_status, [ 'trash', 'auto-draft' ], true )
+						|| ! current_user_can( 'read_post', $item->ID ) ) {
+						$errors[] = [
+							'block'   => $name,
+							'index'   => $index,
+							'code'    => 'invalid_global_module',
+							'message' => 'globalModule must reference an available Divi library item.',
+						];
+					}
+				} elseif ( ! $registry->get_registered( $name ) ) {
 					$errors[] = [
 						'block'   => $name,
 						'index'   => $index,
@@ -146,12 +166,13 @@ trait DiviOps_Agent_Validate {
 				}
 
 				// Missing builderVersion.
-				if ( ! isset( $attrs['builderVersion'] ) ) {
+				$version = $global ? ( $attrs['localAttrs']['builderVersion'] ?? null ) : ( $attrs['builderVersion'] ?? null );
+				if ( null === $version || ( $global && ( ! is_string( $version ) || '' === trim( $version ) ) ) ) {
 					$errors[] = [
 						'block'   => $name,
 						'index'   => $index,
 						'code'    => 'missing_builder_version',
-						'message' => 'Missing builderVersion attribute',
+						'message' => $global ? 'Missing localAttrs.builderVersion attribute' : 'Missing builderVersion attribute',
 					];
 				}
 

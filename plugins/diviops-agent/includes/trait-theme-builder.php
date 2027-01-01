@@ -1439,7 +1439,7 @@ trait DiviOps_Agent_ThemeBuilder {
 		// assoc-decode {} → [] collapse layout-wide (#903; same guard as the
 		// module ops in #901).
 		$stored_content = (string) $post->post_content;
-		$blocks         = self::enrich_blocks_with_empty_object_paths( parse_blocks( $stored_content ), $stored_content );
+		$blocks         = self::enrich_blocks_with_empty_object_paths( self::stored_page_blocks( $stored_content ), $stored_content );
 		if ( '' !== $parent_path ) {
 			$target = self::find_tb_block_by_path( $blocks, $parent_path );
 		} else {
@@ -1739,6 +1739,9 @@ trait DiviOps_Agent_ThemeBuilder {
 				);
 			}
 			$block = &$siblings[ $idx ];
+			if ( 'divi/global-layout' === ( $block['blockName'] ?? '' ) ) {
+				return new WP_Error( 'invalid_input', 'Cannot insert into a global library reference.', [ 'status' => 400 ] );
+			}
 			if ( $depth < count( $parts ) - 1 ) {
 				if ( ! isset( $block['innerBlocks'] ) || ! is_array( $block['innerBlocks'] ) ) {
 					return new WP_Error(
@@ -1795,7 +1798,7 @@ trait DiviOps_Agent_ThemeBuilder {
 		$count = count( $blocks );
 		for ( $i = 0; $i < $count; $i++ ) {
 			$block = &$blocks[ $i ];
-			if ( empty( $block['blockName'] ) ) {
+			if ( empty( $block['blockName'] ) || 'divi/global-layout' === $block['blockName'] ) {
 				unset( $block );
 				continue;
 			}

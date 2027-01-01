@@ -3,7 +3,7 @@
  * Plugin Name: DiviOps Agent
  * Plugin URI: https://diviops.com/
  * Description: Connect your AI assistant to WordPress to build and maintain native Divi 5 sites. Requires the separate DiviOps MCP server.
- * Version: 1.5.64
+ * Version: 1.5.65
  * Author: oaris.de
  * Author URI: https://oaris.de
  * Text Domain: diviops-agent
@@ -84,7 +84,7 @@ class DiviOps_Agent {
 	 * Plugin version — surfaced in /handshake for self-diagnosis only;
 	 * server no longer gates on it (capability map is the gate).
 	 */
-	const VERSION = '1.5.64';
+	const VERSION = '1.5.65';
 
 	/**
 	 * Minimum MCP server version this plugin is compatible with.
@@ -2412,6 +2412,9 @@ class DiviOps_Agent {
 							<a href="<?php echo esc_url( $docs_url . '#choose-client' ); ?>" target="_blank" rel="noopener noreferrer" class="button"><?php esc_html_e( 'Choose your client', 'diviops-agent' ); ?></a>
 							<a href="<?php echo esc_url( $divi_active ? $docs_url . '#first-draft' : 'https://github.com/oaris-dev/diviops/blob/main/SETUP.md#block-editor-preview' ); ?>" target="_blank" rel="noopener noreferrer" class="button"><?php echo $divi_active ? esc_html__( 'Verify your first draft', 'diviops-agent' ) : esc_html__( 'Block editor preview guide', 'diviops-agent' ); ?></a>
 						</p>
+						<?php if ( $divi_active ) : ?>
+						<p><?php esc_html_e( 'DiviOps works without enabling Divi MCP.', 'diviops-agent' ); ?> <a href="https://github.com/oaris-dev/diviops/blob/main/SETUP.md#choosing-a-connection" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Which connection should I use?', 'diviops-agent' ); ?></a></p>
+						<?php endif; ?>
 					</section>
 					<section aria-labelledby="diviops-installation-title">
 						<h2 id="diviops-installation-title"><?php esc_html_e( 'Installed components & endpoint', 'diviops-agent' ); ?></h2>

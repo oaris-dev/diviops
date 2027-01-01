@@ -9,6 +9,17 @@ Policy:
 - Keep entries customer-facing. Avoid internal issue numbers unless they are needed to explain a user-visible change.
 - Do not include secrets, credentials, customer data, or environment-specific URLs.
 
+## 1.5.65
+
+Important fix: on pages with global modules, choosing a module by its position could change a different module on the same page. Update before making further edits like this. If something changed unexpectedly, compare the page with an earlier revision.
+
+Confirmed in 1.5.64. Earlier versions may be affected too.
+
+- Free Agent 1.5.65 fixes a problem on WordPress 7.2 where an agent could list a module but fail to find it again after a nested section. If the page markup is ambiguous, DiviOps stops instead of guessing.
+- Backup previews, write results and snapshot lists now tell you when DiviOps cannot restore a snapshot. This also applies to older Divi Library snapshots. Keep a separate backup before editing those layouts.
+- Global Divi modules are checked against the library item and the version stored in the module’s local settings.
+- The setup guide explains when to use each connection and what to do if older presets block an edit.
+
 ## 1.5.64
 
 Use Free Agent 1.5.64 with MCP Server 1.5.89. On WordPress 6.5 to 7.2 without active Divi, you can now change the text of one plain heading or paragraph on an existing block-editor page. This is an early preview. You see the proposed change and confirm it before anything is saved.
