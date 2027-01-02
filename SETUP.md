@@ -52,7 +52,7 @@ not to let the assistant guess native Divi markup.
 
 ### Block editor preview
 
-Use Free Agent 1.5.65 with MCP Server 1.5.89. This early preview works on WordPress 6.5 to 7.2 without active Divi. Use the core block editor with the separate Gutenberg plugin inactive. Follow the connection steps below, then confirm the site address and available tools. Skip the Divi-specific steps.
+Use Free Agent 1.5.66 with MCP Server 1.5.90. This early preview works on WordPress 6.5 to 7.2 without active Divi. Use the core block editor with the separate Gutenberg plugin inactive. Follow the connection steps below, then confirm the site address and available tools. Skip the Divi-specific steps.
 
 **Create a draft.** Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Review the outline, links, images and alternative text before confirming. With theme layout enabled, only large landscape photos can become wide, and only if the theme supports it. Open the saved draft in WordPress to review it.
 
@@ -61,6 +61,17 @@ Use Free Agent 1.5.65 with MCP Server 1.5.89. This early preview works on WordPr
 **Check visibility.** Published, scheduled and private pages require separate approval. Edits to published pages go live immediately. DiviOps keeps a recovery revision with the previous content. Scheduled pages keep their schedule and private pages stay private. Keep at least two revisions enabled. Resolve editor locks or newer autosaves before trying again.
 
 If your site uses a page cache or CDN, check the public page after editing. Clear that cache if the old text still appears.
+
+### Preview wording and undo library changes
+
+- See old and new wording before replacing a whole Divi page, including separate tablet and phone texts. Uncertain pairs are marked “likely match”.
+- Preview and undo content changes to ordinary Divi Library items using backups made with this version or later. Shared items and older backups are excluded.
+- If another plugin embeds a library item on a page, check that page after undo. By default, DiviOps does not refresh embedding pages.
+- Better compatibility with newer PHP versions.
+
+Both features require Free Agent 1.5.66 and MCP Server 1.5.90 together. If your client uses npx, set the server command to `npx -y --package @diviops/mcp-server@1.5.90 diviops-mcp`. Keep your existing connection settings and restart the client.
+
+Ask your agent to show the wording changes and anything it could not compare. Check likely matches before approving. For an ordinary library item, request a backup before saving and verify that it offers undo. Ask to preview the undo before confirming. Only the item's content returns. The name, categories, separate CSS and copies inserted on other pages stay unchanged. Keep a separate backup for shared items and anything without undo support.
 
 ### Free plugin updates
 
