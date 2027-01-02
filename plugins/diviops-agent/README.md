@@ -10,6 +10,15 @@ Divi is a registered trademark of Elegant Themes, Inc. DiviOps Agent is not affi
 
 > For external MCP clients, configure the [DiviOps MCP Server](../../../diviops-server/). The saved Slot preview inside the Divi Builder uses this plugin directly.
 
+## 1.5.66 release note
+
+- See old and new wording before replacing a whole Divi page, including separate tablet and phone texts. Uncertain pairs are marked “likely match”.
+- Preview and undo content changes to ordinary Divi Library items using backups made with this version or later. Shared items and older backups are excluded.
+- If another plugin embeds a library item on a page, check that page after undo. By default, DiviOps does not refresh embedding pages.
+- Better compatibility with newer PHP versions.
+
+Both features require Free Agent 1.5.66 and MCP Server 1.5.90 together. If your client uses npx, set the server command to `npx -y --package @diviops/mcp-server@1.5.90 diviops-mcp`. Keep your existing connection settings and restart the client.
+
 ## 1.5.65 release note
 
 Important fix: on pages with global modules, choosing a module by its position could change a different module on the same page. Update before making further edits like this. If something changed unexpectedly, compare the page with an earlier revision.

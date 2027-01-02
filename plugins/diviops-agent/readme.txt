@@ -3,7 +3,7 @@ Contributors: diviops
 Tags: divi, mcp, ai, rest-api, site-builder
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 1.5.65
+Stable tag: 1.5.66
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -105,7 +105,7 @@ The plugin can be installed and its dashboard inspected independently, but the A
 
 = Does this plugin require Divi? =
 
-Divi layouts require active Divi 5. Use Free Agent 1.5.65 with MCP Server 1.5.89. On WordPress 6.5 to 7.2 without active Divi, you can now change the text of one plain heading or paragraph on an existing block-editor page. This is an early preview. You see the proposed change and confirm it before anything is saved. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Choose a heading or paragraph at the top level or inside groups and columns. Text with links, bold or other formatting, locked blocks, bound blocks and synced patterns cannot be edited. Edits to published pages go live immediately. DiviOps keeps a recovery revision with the previous content. If your site uses a page cache or CDN, check the public page after editing. Clear that cache if the old text still appears.
+Divi layouts require active Divi 5. Use Free Agent 1.5.66 with MCP Server 1.5.90. On WordPress 6.5 to 7.2 without active Divi, you can now change the text of one plain heading or paragraph on an existing block-editor page. This is an early preview. You see the proposed change and confirm it before anything is saved. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Choose a heading or paragraph at the top level or inside groups and columns. Text with links, bold or other formatting, locked blocks, bound blocks and synced patterns cannot be edited. Edits to published pages go live immediately. DiviOps keeps a recovery revision with the previous content. If your site uses a page cache or CDN, check the public page after editing. Clear that cache if the old text still appears.
 
 = Can I still edit the result in Divi? =
 
@@ -127,6 +127,15 @@ No. Free includes the core site-authoring bridge described above. Selected advan
 4. The Free dashboard shows setup steps, installed components and what the optional Pro add-on offers.
 
 == Changelog ==
+
+= 1.5.66 =
+
+* See old and new wording before replacing a whole Divi page, including separate tablet and phone texts. Uncertain pairs are marked “likely match”.
+* Preview and undo content changes to ordinary Divi Library items using backups made with this version or later. Shared items and older backups are excluded.
+* If another plugin embeds a library item on a page, check that page after undo. By default, DiviOps does not refresh embedding pages.
+* Better compatibility with newer PHP versions.
+
+Both features require Free Agent 1.5.66 and MCP Server 1.5.90 together. If your client uses npx, set the server command to `npx -y --package @diviops/mcp-server@1.5.90 diviops-mcp`. Keep your existing connection settings and restart the client.
 
 = 1.5.65 =
 
@@ -463,6 +472,10 @@ Confirmed in 1.5.64. Earlier versions may be affected too.
 * Keeps `Stable tag` aligned with the plugin header version.
 
 == Upgrade Notice ==
+
+= 1.5.66 =
+
+Use Free Agent 1.5.66 and MCP Server 1.5.90 together for wording previews and ordinary library undo. Update the server command as shown in the changelog and restart your client.
 
 = 1.5.65 =
 

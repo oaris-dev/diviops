@@ -152,8 +152,218 @@ trait DiviOps_Agent_Rollback {
 		];
 	}
 
+	/** Read authoritative state, including assignments and separate CSS. Never expand shared items. */
+	private static function library_undo_state( int $id, bool $lock = false ) {
+		global $wpdb;
+		if ( ! function_exists( 'wp_get_object_terms' ) || ! $id ) {
+			return null;
+		}
+		$row = $lock
+			? $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $wpdb->posts WHERE ID = %d FOR UPDATE", $id ), ARRAY_A )
+			: $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $wpdb->posts WHERE ID = %d", $id ), ARRAY_A );
+		if ( ! $row || 'et_pb_layout' !== $row['post_type'] || ! in_array( $row['post_status'], [ 'publish', 'draft', 'private' ], true ) ) {
+			return null;
+		}
+		$meta = $lock
+			? $wpdb->get_results( $wpdb->prepare( "SELECT meta_id,meta_key,meta_value FROM $wpdb->postmeta WHERE post_id = %d ORDER BY meta_id FOR UPDATE", $id ), ARRAY_A )
+			: $wpdb->get_results( $wpdb->prepare( "SELECT meta_id,meta_key,meta_value FROM $wpdb->postmeta WHERE post_id = %d ORDER BY meta_id", $id ), ARRAY_A );
+		if ( $wpdb->last_error ) {
+			return null;
+		}
+		$locked = false;
+		$stable = [];
+		foreach ( $meta as $m ) {
+			if ( '_edit_lock' === $m['meta_key'] ) {
+				$locked = $locked || (int) $m['meta_value'] > time() - (int) apply_filters( 'wp_check_post_lock_window', 150 );
+			} elseif ( '_et_builder_module_features_cache' !== $m['meta_key'] ) {
+				$stable[] = $m;
+			}
+		}
+		$terms = $lock
+			? $wpdb->get_results( $wpdb->prepare(
+			"SELECT r.term_taxonomy_id,r.term_order,t.taxonomy,s.slug FROM $wpdb->term_relationships r
+			JOIN $wpdb->term_taxonomy t ON t.term_taxonomy_id=r.term_taxonomy_id
+			JOIN $wpdb->terms s ON s.term_id=t.term_id WHERE r.object_id=%d ORDER BY r.term_taxonomy_id FOR UPDATE", $id
+		), ARRAY_A )
+			: $wpdb->get_results( $wpdb->prepare(
+			"SELECT r.term_taxonomy_id,r.term_order,t.taxonomy,s.slug FROM $wpdb->term_relationships r
+			JOIN $wpdb->term_taxonomy t ON t.term_taxonomy_id=r.term_taxonomy_id
+			JOIN $wpdb->terms s ON s.term_id=t.term_id WHERE r.object_id=%d ORDER BY r.term_taxonomy_id", $id
+		), ARRAY_A );
+		if ( $wpdb->last_error ) {
+			return null;
+		}
+		$types = [];
+		foreach ( $terms as $t ) {
+			$types[ $t['taxonomy'] ][] = $t['slug'];
+		}
+		// Divi falls back to local scope and the requested type for older items.
+		// Leave an absent type unknown. Never infer through conflicting terms.
+		if ( isset( $types['scope'] ) && ! in_array( $types['scope'], [ [ 'not_global' ], [ 'non_global' ] ], true ) ) {
+			return null;
+		}
+		if ( isset( $types['layout_type'] ) && ( 1 !== count( $types['layout_type'] )
+			|| ! in_array( $types['layout_type'][0], [ 'layout', 'section', 'row', 'module' ], true ) ) ) {
+			return null;
+		}
+		if ( ! isset( $types['scope'] ) ) {
+			// Search stored references, including nested blocks, without expanding them
+			// or disclosing the referring posts. Match numeric and quoted IDs exactly.
+			$pattern = '"globalModule"[[:space:]]*:[[:space:]]*"?[[:space:]]*[+-]?0*' . $id . '([^0-9]|$)';
+			$used = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_content REGEXP %s LIMIT 1", $pattern ) );
+			if ( null !== $used || $wpdb->last_error ) {
+				return null;
+			}
+		}
+		$content = $row['post_content'];
+		unset( $row['post_content'] );
+		return [
+			'identity' => hash( 'sha256', serialize( [ get_current_blog_id(), $id, html_entity_decode( $row['guid'], ENT_QUOTES, 'UTF-8' ), $row['post_date_gmt'], $terms ] ) ),
+			'attributes' => hash( 'sha256', serialize( [ $row, $stable, $terms ] ) ),
+			'content' => $content, 'locked' => $locked, 'status' => $row['post_status'],
+		];
+	}
+
+	private static function library_undo_signature( array $record ): string {
+		unset( $record['library']['signature'] );
+		return hash_hmac( 'sha256', serialize( $record ), wp_salt( 'auth' ) );
+	}
+
+	private static function library_undo_available( array $record ): bool {
+		$proof = $record['library'] ?? [];
+		$before = $record['before'] ?? [];
+		return 1 === ( $proof['version'] ?? null ) && isset( $proof['identity'], $proof['attributes'], $proof['after'], $proof['signature'] )
+			&& 'write_applied' === ( $record['status'] ?? '' ) && ! empty( $record['restore']['restorable'] )
+			&& is_string( $before['value'] ?? null ) && strlen( $before['value'] ) === ( $before['byte_length'] ?? null )
+			&& self::rollback_snapshot_checksum( $before['value'] ) === ( $before['checksum'] ?? null )
+			&& is_string( $proof['signature'] ) && hash_equals( self::library_undo_signature( $record ), $proof['signature'] );
+	}
+
+	private static function library_undo( $post, array $record, bool $preview, $confirmation, $cursor ) {
+		global $wpdb;
+		$id = (int) $post->ID;
+		$fail = static function ( $message, $status = 409 ) {
+			return self::envelope_error( 403 === $status ? 'forbidden' : ( 400 === $status ? 'invalid_input' : 'conflict' ), $message, null, $status );
+		};
+		if ( ! self::library_undo_available( $record ) ) {
+			return $fail( 'Cannot undo shared layouts or older, incomplete or already restored backups.', 400 );
+		}
+		$type = get_post_type_object( 'et_pb_layout' );
+		if ( ! $type || ! current_user_can( 'edit_post', $id ) || ! current_user_can( 'unfiltered_html' )
+			|| ( 'draft' !== $post->post_status && ! current_user_can( $type->cap->publish_posts ) ) ) {
+			return $fail( 'Library undo needs edit and unfiltered HTML permissions, plus publication rights for published or private items.', 403 );
+		}
+		$until = $preview ? time() + 300 : ( is_string( $confirmation ) && preg_match( '/^(\d+)\.[a-f0-9]{64}$/D', $confirmation, $parts ) ? (int) $parts[1] : 0 );
+		$token = $until . '.' . hash_hmac( 'sha256', serialize( [ get_current_user_id(), $until, $record['library']['signature'] ] ), wp_salt( 'auth' ) );
+		if ( ! $preview && ( null !== $cursor || time() >= $until || ! hash_equals( $token, $confirmation ) ) ) {
+			return $fail( 'Preview the library undo first. After approval, send its current confirmation.' );
+		}
+		$name = self::rollback_snapshot_option_name( $record['snapshot_id'] );
+		$before = $record['before']['value'];
+		$data = [
+			'snapshot_id' => $record['snapshot_id'], 'target' => $record['target'], 'dry_run' => $preview,
+			'scope' => 'Only library content. Inserted copies stay independent. By default no embedding pages are refreshed. Check pages that use another plugin to embed this item.',
+		];
+		if ( ! $preview ) {
+			$count = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND ENGINE='InnoDB' AND table_name IN (%s,%s,%s,%s,%s,%s)",
+				$wpdb->posts, $wpdb->postmeta, $wpdb->options, $wpdb->terms, $wpdb->term_taxonomy, $wpdb->term_relationships
+			) );
+			if ( 6 !== (int) $count || false === $wpdb->query( 'START TRANSACTION' ) ) {
+				return $fail( 'Library undo requires transactional WordPress tables and a separate transaction.' );
+			}
+		}
+		$committed = false;
+		try {
+			$state = self::library_undo_state( $id, ! $preview );
+			if ( ! $state || $state['identity'] !== $record['library']['identity'] ) {
+				return $fail( 'The layout is shared, missing, replaced or reassigned.' );
+			}
+			if ( $state['locked'] ) {
+				return $fail( 'This layout is open for editing. Close the editor and wait for its lock to expire.' );
+			}
+			if ( $record['library']['after'] !== $state['attributes'] || $state['content'] !== $post->post_content
+				|| self::rollback_snapshot_checksum( $state['content'] ) !== $record['after']['checksum'] ) {
+				return $fail( 'The layout changed after the backup. Nothing was overwritten.' );
+			}
+			if ( $preview ) {
+				$data['wording'] = self::wording_preview( $post, $before, $cursor );
+				if ( null === $data['wording'] ) {
+					return $fail( 'Start a fresh undo preview.' );
+				}
+				unset( $data['wording']['warning'] );
+				if ( $data['wording']['complete'] ) {
+					$data['library_confirmation'] = $token;
+				}
+				return self::envelope_success( $data );
+			}
+			$stored = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM $wpdb->options WHERE option_name=%s FOR UPDATE", $name ) );
+			if ( maybe_serialize( $record ) !== $stored ) {
+				return $fail( 'Backup changed. Start again.' );
+			}
+			// Avoid publishing a recovery option to a persistent cache before commit.
+			$copy = self::rollback_snapshot_build_record( $post, 'diviops_rollback_snapshot_restore', [ 'source' => $record['snapshot_id'] ] );
+			$copy_name = self::rollback_snapshot_option_name( $copy['snapshot_id'] );
+			$copy['status'] = 'write_applied';
+			$copy['after'] = [ 'checksum' => $record['before']['checksum'], 'byte_length' => strlen( $before ), 'side_effects' => $copy['before']['side_effects'] ];
+			$copy['library']['after'] = $state['attributes'];
+			$copy['library']['signature'] = self::library_undo_signature( $copy );
+			if ( ! self::library_undo_available( $copy ) || 1 !== $wpdb->insert( $wpdb->options, [
+				'option_name' => $copy_name, 'option_value' => maybe_serialize( $copy ), 'autoload' => 'no',
+			] ) || maybe_serialize( $copy ) !== $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM $wpdb->options WHERE option_name=%s", $copy_name ) ) ) {
+				return $fail( 'Could not verify the recovery backup.' );
+			}
+			if ( 1 !== $wpdb->update( $wpdb->posts, [ 'post_content' => $before ], [ 'ID' => $id ] ) ) {
+				return $fail( 'Could not restore the content.' );
+			}
+			$check = self::library_undo_state( $id, true );
+			$record['status'] = 'restore_applied';
+			$record['restore'] = [ 'restorable' => false, 'restored_at' => self::rollback_snapshot_now(), 'restored_by' => get_current_user_id() ];
+			if ( ! $check || $check['locked'] || $check['content'] !== $before || $check['attributes'] !== $state['attributes']
+				|| 1 !== $wpdb->update( $wpdb->options, [ 'option_value' => maybe_serialize( $record ) ], [ 'option_name' => $name ] )
+				|| maybe_serialize( $record ) !== $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM $wpdb->options WHERE option_name=%s", $name ) )
+				|| false === $wpdb->query( 'COMMIT' ) ) {
+				return $fail( 'Library undo could not be verified.' );
+			}
+			$committed = true;
+		} finally {
+			if ( ! $preview && ! $committed ) {
+				$wpdb->query( 'ROLLBACK' );
+			}
+		}
+		wp_cache_delete( $name, 'options' );
+		clean_post_cache( $id );
+		self::invalidate_divi_cache( $id, false );
+		/**
+		 * Supply verified live page IDs for a custom library embed. Empty by default.
+		 * Only editable pages have generated CSS and module/feature detection cleared. No discovery.
+		 *
+		 * @param int[] $ids Consumer page IDs, as integers.
+		 * @param int   $id  Restored library item ID.
+		 */
+		foreach ( (array) apply_filters( 'diviops_library_consumer_ids', [], $id ) as $page ) {
+			if ( is_int( $page ) && $page > 0 && 'page' === get_post_type( $page ) && current_user_can( 'edit_post', $page ) ) {
+				self::invalidate_divi_cache( $page, false );
+				// No save hook runs here. Divi can reuse stale detection even after CSS removal.
+				delete_post_meta( $page, '_divi_dynamic_assets_cached_modules' );
+				delete_post_meta( $page, '_divi_dynamic_assets_cached_feature_used' );
+			}
+		}
+		$data['restore_backup'] = self::rollback_snapshot_summary_for_record( $copy );
+		$data['status'] = 'restore_applied';
+		return self::envelope_success( $data );
+	}
+
 	// Recompute on read too. Older records advertised restore for every type.
-	private static function rollback_snapshot_restore_info( $post, array $info ): array {
+	private static function rollback_snapshot_restore_info( $post, array $info, ?array $record = null ): array {
+		if ( 'et_pb_layout' === ( $post->post_type ?? '' ) ) {
+			$available = null === $record ? self::library_undo_state( (int) $post->ID ) : self::library_undo_available( $record );
+			$info['restorable'] = (bool) $available;
+			$info['message'] = $available ? 'Preview and confirm to undo content only. Independent copies stay unchanged.' : 'Cannot undo shared, unverified or previously restored layouts or older backups. Keep a separate backup.';
+			if ( ! $available ) {
+				$info['reason'] = 'unsupported_post_type';
+			}
+			return $info;
+		}
 		if ( ! self::rollback_snapshot_supported_target( $post ) ) {
 			$info['restorable'] = false;
 			$info['reason']     = 'unsupported_post_type';
@@ -188,7 +398,7 @@ trait DiviOps_Agent_Rollback {
 		return $plan;
 	}
 
-	private static function rollback_snapshot_create_for_post_write( $post, string $tool, array $operation ) {
+	private static function rollback_snapshot_build_record( $post, string $tool, array $operation ) {
 		$snapshot_id = self::rollback_snapshot_generate_id( (int) $post->ID, $tool );
 		$created_at  = self::rollback_snapshot_now();
 		$expires_at  = gmdate( 'c', time() + self::rollback_snapshot_expiry_seconds() );
@@ -215,9 +425,21 @@ trait DiviOps_Agent_Rollback {
 			'cleanup'        => [ 'deleted_at' => null, 'deleted_by' => null ],
 		];
 
+		if ( 'et_pb_layout' === $post->post_type && $record['restore']['restorable'] ) {
+			$state = self::library_undo_state( (int) $post->ID );
+			if ( $state && $state['content'] === $post->post_content ) {
+				$record['library'] = [ 'version' => 1, 'identity' => $state['identity'], 'attributes' => $state['attributes'] ];
+			}
+		}
+		return $record;
+	}
+
+	private static function rollback_snapshot_create_for_post_write( $post, string $tool, array $operation ) {
+		$record = self::rollback_snapshot_build_record( $post, $tool, $operation );
+		$snapshot_id = $record['snapshot_id'];
 		$option_name = self::rollback_snapshot_option_name( $snapshot_id );
 		$added       = add_option( $option_name, $record, '', 'no' );
-		if ( ! $added ) {
+		if ( ! $added || ( isset( $record['library'] ) && ! self::rollback_snapshot_record_persisted( $record ) ) ) {
 			return new WP_Error(
 				'rollback_snapshot.storage_failed',
 				'Could not create rollback snapshot before content write.',
@@ -261,7 +483,17 @@ trait DiviOps_Agent_Rollback {
 				'side_effects' => self::rollback_snapshot_capture_side_effects( (int) $record['target']['id'] ),
 			];
 		}
+		if ( isset( $record['library'] ) && 'write_applied' === $status ) {
+			$state = self::library_undo_state( (int) $record['target']['id'] );
+			if ( $state && $state['identity'] === $record['library']['identity'] && $state['content'] === $after_content ) {
+				$record['library']['after'] = $state['attributes'];
+				$record['library']['signature'] = self::library_undo_signature( $record );
+			}
+		}
 		update_option( self::rollback_snapshot_option_name( (string) $record['snapshot_id'] ), $record, false );
+		if ( isset( $record['library'] ) && ! self::rollback_snapshot_record_persisted( $record ) ) {
+			unset( $record['library'] );
+		}
 		return $record;
 	}
 
@@ -384,7 +616,7 @@ trait DiviOps_Agent_Rollback {
 			'restore'        => self::rollback_snapshot_restore_info( (object) $target, [
 				'restorable'  => (bool) ( $restore['restorable'] ?? false ),
 				'restored_at' => isset( $restore['restored_at'] ) ? sanitize_text_field( (string) $restore['restored_at'] ) : null,
-			] ),
+			], $record ),
 			'cleanup'        => [
 				'deleted_at' => isset( $cleanup['deleted_at'] ) ? sanitize_text_field( (string) $cleanup['deleted_at'] ) : null,
 			],
@@ -896,12 +1128,13 @@ trait DiviOps_Agent_Rollback {
 	public static function rollback_snapshot_restore( $request ) {
 		return self::rollback_snapshot_restore_service(
 			$request->get_param( 'snapshot_id' ),
-			rest_sanitize_boolean( $request->get_param( 'dry_run' ) ?? false )
+			rest_sanitize_boolean( $request->get_param( 'dry_run' ) ?? false ), false,
+			$request->get_param( 'library_confirmation' ), $request->get_param( 'wording_cursor' )
 		);
 	}
 
 	/** Shared Free restore; protection is an internal choice, never a REST input. */
-	public static function rollback_snapshot_restore_service( $snapshot_id, bool $dry_run = false, bool $protect_current = false ) {
+	public static function rollback_snapshot_restore_service( $snapshot_id, bool $dry_run = false, bool $protect_current = false, $confirmation = null, $cursor = null ) {
 		$point = null;
 		$respond = static function ( $response ) use ( $protect_current, &$point ) {
 			if ( ! $protect_current ) {
@@ -944,6 +1177,15 @@ trait DiviOps_Agent_Rollback {
 		}
 		if ( ! self::can_inspect_post_object( $post ) ) {
 			return $respond( self::envelope_error( 'forbidden', 'You cannot restore this rollback snapshot target.', null, 403, [ 'snapshot_id' => $snapshot_id, 'target' => $summary['target'] ] ) );
+		}
+		if ( 'et_pb_layout' === $post->post_type || 'et_pb_layout' === $summary['target']['post_type'] ) {
+			if ( $snapshot_id !== $record['snapshot_id'] ) {
+				return self::envelope_error( 'invalid_input', 'Backup identity mismatch.', null, 400 );
+			}
+			return self::library_undo( $post, $record, $dry_run, $confirmation, $cursor );
+		}
+		if ( null !== $confirmation || null !== $cursor ) {
+			return self::envelope_error( 'invalid_input', 'These fields require a library snapshot.', null, 400 );
 		}
 		if ( ! self::rollback_snapshot_supported_target( $post ) ) {
 			return $respond( self::envelope_error( 'invalid_input', 'This rollback snapshot target type is not supported by the restore MVP.', null, 400, [ 'snapshot_id' => $snapshot_id, 'post_type' => (string) $post->post_type ] ) );

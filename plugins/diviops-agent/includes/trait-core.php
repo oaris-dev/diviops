@@ -1349,7 +1349,7 @@ trait DiviOps_Agent_Core {
 	/**
 	 * Invalidate Divi's static CSS cache for a post so style changes render immediately.
 	 */
-	private static function invalidate_divi_cache( $post_id ) {
+	private static function invalidate_divi_cache( $post_id, bool $touch = true ) {
 		if ( ! is_int( $post_id ) || $post_id <= 0 ) {
 			return;
 		}
@@ -1393,11 +1393,13 @@ trait DiviOps_Agent_Core {
 			}
 		}
 
-		// Touch the post modified date to trigger Divi's style regeneration.
-		wp_update_post( [
-			'ID'            => $post_id,
-			'post_modified' => current_time( 'mysql' ),
-		] );
+		if ( $touch ) {
+			// Touch the post modified date to trigger Divi's style regeneration.
+			wp_update_post( [
+				'ID'            => $post_id,
+				'post_modified' => current_time( 'mysql' ),
+			] );
+		}
 
 		// Clear Divi's transient caches regardless of touch result.
 		delete_transient( 'et_builder_css_' . $post_id );

@@ -3102,7 +3102,9 @@ trait DiviOps_Agent_Preset {
 			$migrated = $new_entry;
 			try {
 				$method = new \ReflectionMethod( $preset_class, '_maybe_runtime_migrate_preset_data' );
-				$method->setAccessible( true );
+				if ( PHP_VERSION_ID < 80100 ) {
+					$method->setAccessible( true );
+				}
 				$migrated = $method->invoke( null, $new_entry, $target_module_name );
 				if ( ! is_array( $migrated ) ) {
 					$migrated = $new_entry;

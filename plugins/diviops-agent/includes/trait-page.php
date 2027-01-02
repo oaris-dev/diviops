@@ -244,6 +244,9 @@ trait DiviOps_Agent_Page {
 		$post_id = absint( $request['id'] );
 		$content = $request->get_param( 'content' );
 		$dry_run = (bool) $request->get_param( 'dry_run' );
+		if ( ! $dry_run && ( null !== $request->get_param( 'wording_cursor' ) || true === $request->get_param( 'wording_preview' ) ) ) {
+			return self::envelope_error( 'invalid_input', 'Wording comparison requires dry_run.', null, 400 );
+		}
 		$backup  = self::rollback_snapshot_requested( $request );
 		$post    = get_post( $post_id );
 
@@ -328,6 +331,12 @@ trait DiviOps_Agent_Page {
 			$old_len = strlen( (string) $post->post_content );
 			$new_len = strlen( $content );
 			$extra   = $backup ? [ 'backup' => self::rollback_snapshot_plan_for_post_write( $post, 'diviops_page_update_content', [ 'tool_operation' => 'page.update_content' ] ) ] : [];
+			if ( true === $request->get_param( 'wording_preview' ) || null !== $request->get_param( 'wording_cursor' ) ) {
+				$extra['wording'] = self::wording_preview( $post, $request->get_param( 'content' ), $request->get_param( 'wording_cursor' ) );
+				if ( null === $extra['wording'] ) {
+					return self::envelope_error( 'invalid_input', 'Preview expired or changed. Start a new preview.', null, 409 );
+				}
+			}
 			return self::dry_run_response(
 				"Would replace post_content on page #{$post_id} ('{$post->post_title}') ({$old_len}→{$new_len} bytes).",
 				[ [
@@ -4297,5 +4306,358 @@ trait DiviOps_Agent_Page {
 			'modified_gmt'  => (string) $updated->post_modified_gmt,
 			'scheduled_for' => 'future' === $status ? (string) $updated->post_date_gmt : null,
 		] );
+	}
+	/** Compare stored fields only. Never resolve dynamic content or expand library references. */
+	private static function wording_nodes( $blocks, $source, &$offset, $prefix = '', $i = 0 ) {
+		$fields = [
+			'divi/text' => [ 'content' ], 'divi/heading' => [ 'title' ],
+			'divi/button' => [ 'button' ], 'divi/blurb' => [ 'title', 'content' ],
+			'divi/accordion-item' => [ 'title', 'content' ], 'divi/toggle' => [ 'title', 'content' ],
+		];
+		$nodes = [];
+		foreach ( $blocks as $block ) {
+			$type = $block['blockName'] ?? 'HTML';
+			$html = trim( $block['innerHTML'] ?? '' );
+			if ( 'HTML' === $type && '' === $html ) {
+				$offset += strlen( $block['innerHTML'] );
+				continue;
+			}
+			$path = $prefix . ( ++$i );
+			$a = (array) ( $block['attrs'] ?? [] );
+			$label = $a['module']['meta']['adminLabel']['desktop']['value'] ?? '';
+			$global = 'divi/global-layout' === $type;
+			$container = in_array( $type, [ 'divi/section', 'divi/row', 'divi/column', 'divi/group', 'divi/placeholder', 'divi/accordion' ], true );
+			$values = [];
+			$gaps = [];
+			if ( ! $container && ! isset( $fields[ $type ] ) ) {
+				$gaps[] = $global ? 'Shared library item ' . wp_json_encode( $a['globalModule'] ?? null ) : $type;
+			}
+			if ( '' !== $html ) {
+				$gaps[] = 'Inline block HTML';
+			}
+			foreach ( $fields[ $type ] ?? [] as $field ) {
+				$raw = $a[ $field ]['innerContent'] ?? null;
+				if ( ! is_array( $raw ) ) {
+					$gaps[] = $field;
+					continue;
+				}
+				if ( array_diff( array_keys( $raw ), [ 'desktop', 'tablet', 'phone' ] ) ) {
+					$gaps[] = "$field additional variants";
+				}
+				$current = [ 'source' => 'not compared' ];
+				foreach ( [ 'desktop', 'tablet', 'phone' ] as $device ) {
+					if ( array_key_exists( $device, $raw ) ) {
+						$v = $raw[ $device ]['value'] ?? null;
+						$text = is_array( $v ) ? ( $v['text'] ?? null ) : $v;
+						if ( ! is_string( $text ) || ( is_array( $v ) && ! in_array( $type, [ 'divi/button', 'divi/blurb' ], true ) ) || preg_match( '/@ET-DC@|@ET-DYN@|\$variable\(/i', $text ) ) {
+							$current = [ 'source' => 'not compared' ];
+						} else {
+							$plain = preg_replace( '~<(?:br\b[^>]*|/p|/li|/h[1-6]|/td|/th|/tr)>~i', "\n", $text );
+							$current = [
+								'source' => $device,
+								'text' => html_entity_decode( wp_strip_all_tags( $plain ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+							];
+							if ( $text !== $current['text'] || is_array( $v ) ) {
+								$current['stored'] = $v;
+							}
+							unset( $a[ $field ]['innerContent'][ $device ]['value'] );
+						}
+					}
+					if ( 'not compared' === $current['source'] ) {
+						$gaps[] = "$field.$device";
+					}
+					$values[ $field ][ $device ] = $current;
+				}
+			}
+			unset( $a['builderVersion'] );
+			// Preserve exact delimiters for opaque content, including JSON spelling.
+			$open = '';
+			$close = '';
+			if ( isset( $block['blockName'] ) ) {
+				$end = strpos( $source, '-->', $offset );
+				if ( false !== $end ) {
+					$open = substr( $source, $offset, $end + 3 - $offset );
+					$offset = $end + 3;
+				}
+			}
+			$children = [];
+			foreach ( $block['innerContent'] as $piece ) {
+				if ( null === $piece ) {
+					$child = $block['innerBlocks'][ count( $children ) ];
+					$children[] = self::wording_nodes( [ $child ], $source, $offset, $path . '.', count( $children ) )[0];
+				} else {
+					$offset += strlen( $piece );
+				}
+			}
+			if ( '' !== $open && '/-->' !== substr( $open, -4 ) && '<!--' === substr( $source, $offset, 4 ) ) {
+				$end = strpos( $source, '-->', $offset );
+				if ( false !== $end && preg_match( '~^<!--\s+/wp:~', substr( $source, $offset, 32 ) ) ) {
+					$close = substr( $source, $offset, $end + 3 - $offset );
+					$offset = $end + 3;
+				}
+			}
+			$own = hash( 'sha256', serialize( [ $open, $block['attrs'], $container ? $html : $block['innerHTML'], $close ] ) );
+			$tree = hash( 'sha256', $own . implode( '', array_column( $children, 'tree' ) ) );
+			$nodes[] = [
+				'type' => $type, 'path' => $path, 'label' => is_string( $label ) ? $label : '',
+				'values' => $values, 'gaps' => $gaps, 'other' => hash( 'sha256', serialize( [ $a, $html ] ) ),
+				'own' => $global ? $tree : $own, 'tree' => $tree, 'children' => $global ? [] : $children,
+			];
+		}
+		return $nodes;
+	}
+
+	/** Align identical siblings in order. Bound the work for unusually wide parents. */
+	private static function wording_anchors( $left, $right ) {
+		$start = 0;
+		$end = count( $left );
+		$limit = count( $right );
+		$pairs = [];
+		while ( $start < min( $end, $limit ) && $left[ $start ] === $right[ $start ] ) {
+			$pairs[ $start ] = $start;
+			++$start;
+		}
+		while ( $end > $start && $limit > $start && $left[ $end - 1 ] === $right[ $limit - 1 ] ) {
+			$pairs[ --$end ] = --$limit;
+		}
+		if ( ( $end - $start ) * ( $limit - $start ) > 65536 ) {
+			$positions = [];
+			for ( $j = $limit - 1; $j >= $start; --$j ) {
+				$positions[ $right[ $j ] ][] = $j;
+			}
+			$next = $start;
+			for ( $i = $start; $i < $end; ++$i ) {
+				while ( ! empty( $positions[ $left[ $i ] ] ) ) {
+					$j = array_pop( $positions[ $left[ $i ] ] );
+					if ( $j >= $next ) {
+						$pairs[ $i ] = $j;
+						$next = $j + 1;
+						break;
+					}
+				}
+			}
+		} elseif ( $end > $start && $limit > $start ) {
+			// Longest common subsequence. Store only one byte of direction per cell.
+			$steps = [];
+			$lengths = array_fill( 0, $limit + 1, 0 );
+			for ( $i = $end - 1; $i >= $start; --$i ) {
+				$down = $lengths;
+				$steps[ $i ] = str_repeat( ' ', $limit - $start );
+				for ( $j = $limit - 1; $j >= $start; --$j ) {
+					if ( $left[ $i ] === $right[ $j ] ) {
+						$lengths[ $j ] = 1 + $down[ $j + 1 ];
+						$steps[ $i ][ $j - $start ] = '=';
+					} elseif ( $down[ $j ] < $lengths[ $j + 1 ] ) {
+						$lengths[ $j ] = $lengths[ $j + 1 ];
+						$steps[ $i ][ $j - $start ] = '>';
+					}
+				}
+			}
+			$i = $start;
+			$j = $start;
+			while ( $i < $end && $j < $limit ) {
+				$step = $steps[ $i ][ $j - $start ];
+				if ( '=' === $step ) {
+					$pairs[ $i++ ] = $j++;
+				} elseif ( '>' === $step ) {
+					++$j;
+				} else {
+					++$i;
+				}
+			}
+		}
+		ksort( $pairs );
+		return $pairs;
+	}
+
+	/** Compare only within matched parents. Carry unmatched subtrees to the move pass. */
+	private static function wording_pairs( $left, $right, &$pending, &$pairs, $uncertain = false ) {
+		$anchors = self::wording_anchors( array_column( $left, 'tree' ), array_column( $right, 'tree' ) );
+		$matches = $anchors;
+		$used = array_flip( $anchors );
+		$pool = [];
+		for ( $j = count( $right ) - 1; $j >= 0; --$j ) {
+			$b = $right[ $j ];
+			if ( ! isset( $used[ $j ] ) ) {
+				$pool[ $b['tree'] ][] = $j;
+			}
+		}
+		$moved = [];
+		foreach ( $left as $i => $a ) {
+			if ( ! isset( $matches[ $i ] ) && ! empty( $pool[ $a['tree'] ] ) ) {
+				$j = array_pop( $pool[ $a['tree'] ] );
+				$matches[ $i ] = $j;
+				$used[ $j ] = $i;
+				$moved[ $i ] = true;
+			}
+		}
+		$x = 0;
+		$y = 0;
+		$anchors[ count( $left ) ] = count( $right );
+		foreach ( $anchors as $stop => $until ) {
+			$by_type = [];
+			for ( $j = $until - 1; $j >= $y; --$j ) {
+				if ( ! isset( $used[ $j ] ) ) {
+					$by_type[ $right[ $j ]['type'] ][] = $j;
+				}
+			}
+			for ( $i = $x; $i < $stop; ++$i ) {
+				$type = $left[ $i ]['type'];
+				if ( ! isset( $matches[ $i ] ) && ! empty( $by_type[ $type ] ) ) {
+					$j = array_pop( $by_type[ $type ] );
+					$matches[ $i ] = $j;
+					$used[ $j ] = $i;
+				}
+			}
+			$x = $stop + 1;
+			$y = $until + 1;
+		}
+		foreach ( $left as $i => $a ) {
+			if ( ! isset( $matches[ $i ] ) ) {
+				$pending[0][] = $a;
+				continue;
+			}
+			$b = $right[ $matches[ $i ] ];
+			$move = isset( $moved[ $i ] );
+			$likely = $uncertain || $move || $a['tree'] !== $b['tree'];
+			$pairs[] = [ $a, $b, $move, $likely ];
+			if ( $a['children'] || $b['children'] ) {
+				self::wording_pairs( $a['children'], $b['children'], $pending, $pairs, $likely );
+			}
+		}
+		foreach ( $right as $j => $b ) {
+			if ( ! isset( $used[ $j ] ) ) {
+				$pending[1][] = $b;
+			}
+		}
+	}
+
+	private static function wording_rows( $before, $after, &$unchanged, &$identical ) {
+		$pending = [ [], [] ];
+		$pairs = [];
+		self::wording_pairs( $before, $after, $pending, $pairs );
+		// Exact subtrees left over in different matched parents are possible transfers.
+		$dest = [];
+		foreach ( $pending[1] as $i => $b ) {
+			$dest[ $b['tree'] ][] = $i;
+		}
+		foreach ( $pending[0] as $i => $a ) {
+			if ( ! empty( $dest[ $a['tree'] ] ) ) {
+				$j = array_pop( $dest[ $a['tree'] ] );
+				$pairs[] = [ $a, $pending[1][ $j ], true, true ];
+				unset( $pending[0][ $i ], $pending[1][ $j ] );
+			}
+		}
+		foreach ( $pending as $side => $nodes ) {
+			$stack = array_reverse( $nodes );
+			while ( $stack ) {
+				$n = array_pop( $stack );
+				$pairs[] = [ $side ? null : $n, $side ? $n : null, false, false ];
+				foreach ( array_reverse( $n['children'] ) as $child ) {
+					$stack[] = $child;
+				}
+			}
+		}
+		foreach ( $pairs as list( $a, $b, $move, $likely ) ) {
+			$node = $a ?? $b;
+			$same = $a && $b && $a['own'] === $b['own'];
+			if ( $same ) {
+				if ( $node['gaps'] ) {
+					++$identical;
+				} elseif ( $node['values'] ) {
+					++$unchanged;
+				}
+				if ( ! $move ) {
+					continue;
+				}
+			}
+			$gaps = $same ? [] : array_merge( $a['gaps'] ?? [], $b['gaps'] ?? [] );
+			if ( $a && $b && ! $same && ( $a['other'] !== $b['other'] || $a['values'] === $b['values'] ) ) {
+				$gaps[] = 'Other attributes or markup';
+			}
+			yield [
+				'module' => $node['type'], 'label' => $node['label'], 'from' => $a['path'] ?? null, 'to' => $b['path'] ?? null,
+				'action' => ! $a ? 'added' : ( ! $b ? 'removed' : ( $move ? 'moved' : 'review' ) ),
+				'match' => $likely ? 'likely match' : null,
+				'before' => $a['values'] ?? [], 'after' => $b['values'] ?? [],
+				'not compared' => array_values( array_unique( $gaps ) ),
+			];
+		}
+	}
+
+	private static function wording_preview( $post, $content, $cursor ) {
+		$binding = implode( '|', [
+			get_current_blog_id(), get_current_user_id(), $post->ID,
+			hash( 'sha256', $post->post_content ), hash( 'sha256', $content ),
+		] );
+		$token = static function ( $expires, $offset ) use ( $binding ) {
+			$id = "$expires.$offset";
+			return $id . '.' . hash_hmac( 'sha256', "$binding|$id", wp_salt( 'auth' ) );
+		};
+		$offset = 0;
+		$expires = time() + 300;
+		if ( null !== $cursor ) {
+			if ( ! is_string( $cursor ) || ! preg_match( '/^(\d+)\.(\d+)\.[a-f0-9]{64}$/D', $cursor, $parts )
+				|| time() >= $parts[1] || ! hash_equals( $token( $parts[1], $parts[2] ), $cursor ) ) {
+				return null;
+			}
+			$expires = (int) $parts[1];
+			$offset = (int) $parts[2];
+		}
+		$result = [
+			'scope' => 'Stored wording only. Styles and unlisted settings are not compared. Likely matches are inferred. Check each pairing before approval.',
+			'rows' => [], 'complete' => true, 'total_parts' => 0,
+		];
+		if ( 'et_pb_layout' === $post->post_type ) {
+			$result['warning'] = self::library_undo_state( (int) $post->ID )
+				? 'Request a backup to enable content-only undo. Check backup.restore.restorable after saving.'
+				: 'DiviOps cannot undo shared or unverified layouts. Keep a separate backup.';
+		}
+		$pos = 0;
+		$old = self::wording_nodes( ( new WP_Block_Parser() )->parse( $post->post_content ), $post->post_content, $pos );
+		if ( $post->post_content === $content ) {
+			// Count coverage on one side only. No alignment, comparison or pagination.
+			$result['stored content identical'] = 0;
+			$result['unchanged_modules'] = 0;
+			while ( $old ) {
+				$node = array_pop( $old );
+				if ( $node['gaps'] ) {
+					++$result['stored content identical'];
+				} elseif ( $node['values'] ) {
+					++$result['unchanged_modules'];
+				}
+				foreach ( $node['children'] as $child ) {
+					$old[] = $child;
+				}
+			}
+			return $result;
+		}
+		$pos = 0;
+		$new = self::wording_nodes( ( new WP_Block_Parser() )->parse( $content ), $content, $pos );
+		$size = 0;
+		$identical = 0;
+		$unchanged = 0;
+		foreach ( self::wording_rows( $old, $new, $unchanged, $identical ) as $index => $row ) {
+			$json = wp_json_encode( $row );
+			$pieces = strlen( $json ) > 24000 ? str_split( $json, 8000 ) : [];
+			foreach ( $pieces ?: [ null ] as $part => $piece ) {
+				if ( $result['total_parts']++ < $offset || ! $result['complete'] ) {
+					continue;
+				}
+				$item = null === $piece ? $row : [
+					'row' => $index, 'part' => $part + 1, 'parts' => count( $pieces ), 'join_json' => $piece,
+				];
+				$size += strlen( wp_json_encode( $item ) );
+				if ( $size > 30000 || count( $result['rows'] ) >= 20 ) {
+					$result['complete'] = false;
+					$result['next'] = $token( $expires, $offset + count( $result['rows'] ) );
+					continue;
+				}
+				$result['rows'][] = $item;
+			}
+		}
+		$result['unchanged_modules'] = $unchanged;
+		$result['stored content identical'] = $identical;
+		return $result;
 	}
 }

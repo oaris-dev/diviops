@@ -18,6 +18,8 @@ Choose a connection guide for [Claude Code](https://github.com/oaris-dev/diviops
 
 Before your first write, follow the [connection check](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#step-5-test-connection) and confirm the target URL matches the site you intend to edit. If you use a known page to check the site, compare its full permalink.
 
+**Preview wording changes and undo Divi Library edits.** Both features require Free Agent 1.5.66 and MCP Server 1.5.90 together. If your client uses npx, set the server command to `npx -y --package @diviops/mcp-server@1.5.90 diviops-mcp`. Keep your existing connection settings and restart the client.
+
 **WordPress without Divi (early preview).** When Divi is inactive or absent, the updated Free Agent and stdio server negotiate read access. Confirm the site with `diviops_meta_ping` and `diviops_meta_info`. Use `diviops_page_list` and `diviops_page_get` for permitted pages and posts. Classic menu management permission also enables `diviops_menu_list` and `diviops_menu_get`. Existing Divi markup is raw content. Provider workflows and block navigation are unavailable in this mode. The launcher remains health-only. Legacy connections cannot create block drafts. Update both components and reconnect after changing themes or permissions.
 
 **First block draft.** If the site supports the core page editor and you can create pages, ask for a preview with `diviops_block_page_create_draft`. Use a unique request ID of 16–80 letters, digits, underscores or hyphens. On WordPress 6.5 to 7.2, pair MCP Server 1.5.89 with Free Agent 1.5.64 for headings, paragraphs, lists, groups, columns, buttons and existing Media Library images. Turn on `theme_layout` to request theme spacing and wide alignment for eligible landscape photos. Review the site address, outline, links, images, alignment and alternative text before approving. Only then repeat the same request with the returned site URL and confirmation and set `dry_run` to false. Open the draft in WordPress to review it. Nothing is published.
@@ -394,11 +396,23 @@ and returns `data.backup` evidence with the snapshot id and status. With
 `dry_run: true`, `backup: true` only reports the planned snapshot; it never
 creates an option record.
 
-`diviops_rollback_snapshot_restore` restores those snapshots only to their
-captured post/page or Theme Builder layout target. It requires row-level edit
-permission, refuses content or supported Divi post-meta drift before mutation,
-uses the same full-content integrity/readback guard, and has no force override
-or second pre-restore snapshot in this MVP.
+`diviops_page_update_content` accepts `wording_preview: true` with `dry_run: true`.
+Read all parts with `wording_cursor` and show wording changes and gaps before approval.
+
+`diviops_rollback_snapshot_restore` checks permissions and refuses drift.
+For ordinary Divi Library backups made from Free Agent 1.5.66 onward, preview
+with `dry_run: true`. Follow `wording.next` using `wording_cursor` until complete.
+After approval, return the final `library_confirmation` with the same snapshot
+and user within five minutes and turn dry run off. Only content is restored.
+Keep the recovery ID in `restore_backup`. Shared items and older library backups
+are excluded. No embedding pages are refreshed by default. Site developers can
+use the WordPress filter `diviops_library_consumer_ids` to return an array of
+integer page IDs for the restored item (second argument). Only mapped pages
+the user can edit have their generated CSS and module and feature caches cleared.
+
+For posts, pages and Theme Builder layouts the existing restore checks content
+and supported Divi metadata, verifies readback and has no force override or
+second pre-restore snapshot.
 
 `diviops_seo_metadata_update` accepts fixed semantic fields and requires the
 checksum from `diviops_seo_metadata_get`. TSF retains its title/description
@@ -533,6 +547,15 @@ Common quick fixes — full reference in [troubleshooting.md](../docs/troublesho
 - For published server versions, run `npm view @diviops/mcp-server versions --json`. [npm registry metadata](https://registry.npmjs.org/@diviops%2fmcp-server)
 - For plugin and skill updates shipped alongside the server, see the [public distribution releases](https://github.com/oaris-dev/diviops/releases).
 - The [archive through MCP 1.5.77](https://github.com/oaris-dev/diviops/blob/v1.5.95/diviops-server/README.md#mcp-1577-release-note) preserves the original version notes and their qualification limits. The 1.5.67 note refers to the [WP-CLI command tiers](https://github.com/oaris-dev/diviops/blob/main/SETUP.md#wp-cli-security).
+
+### MCP 1.5.90 release note
+
+- See old and new wording before replacing a whole Divi page, including separate tablet and phone texts. Uncertain pairs are marked “likely match”.
+- Preview and undo content changes to ordinary Divi Library items using backups made with this version or later. Shared items and older backups are excluded.
+- If another plugin embeds a library item on a page, check that page after undo. By default, DiviOps does not refresh embedding pages.
+- Better compatibility with newer PHP versions.
+
+Both features require Free Agent 1.5.66 and MCP Server 1.5.90 together. If your client uses npx, set the server command to `npx -y --package @diviops/mcp-server@1.5.90 diviops-mcp`. Keep your existing connection settings and restart the client.
 
 ### MCP 1.5.89 release note
 

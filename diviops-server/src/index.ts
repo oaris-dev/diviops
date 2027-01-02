@@ -1683,6 +1683,8 @@ registerPluginTool(
         .describe(
           "Full page content in WordPress block markup format (<!-- wp:divi/section -->...<!-- /wp:divi/section -->)",
         ),
+      wording_preview: z.boolean().optional().describe("Use with dry_run:true for old and new wording by element and device. Show changes and gaps before asking for approval. Missing data means not compared."),
+      wording_cursor: z.string().optional().describe("Repeat the same dry run and content with wording.next until complete. Join join_json parts before interpreting. Do not retain again."),
       content_ref: z.string().optional().describe("Single-use reference from a successful retained dry-run; apply only, mutually exclusive with content."),
       retain_content: z.boolean().optional().describe("Retain content only on an explicitly confirmed successful dry-run. Requires expected_checksum. content_checksum hashes exact submitted UTF-8 bytes, not normalized persisted bytes. Capacity and the 5-minute TTL begin before the upstream request. MCP-process-local, not isolated per client session."),
         expected_checksum: z
@@ -1696,7 +1698,7 @@ registerPluginTool(
     annotations: { idempotentHint: false },
     _meta: { idempotent: "conditional" },
   },
-  async ({ page_id, content, content_ref, retain_content, expected_checksum, dry_run, backup }) => {
+  async ({ page_id, content, content_ref, retain_content, wording_preview, wording_cursor, expected_checksum, dry_run, backup }) => {
     const reply = (result: DiviopsResponse<unknown>) => ({ content: [{ type: "text" as const, text: serializeEnvelope(result, "diviops_page_update_content") }] });
     if ((content === undefined) === (content_ref === undefined) ||
         (retain_content === true && (dry_run !== true || content === undefined)) ||
@@ -1731,6 +1733,13 @@ registerPluginTool(
     if (expected_checksum !== undefined) body.expected_checksum = expected_checksum;
     if (dry_run) body.dry_run = true;
     if (backup) body.backup = true;
+    if (wording_preview || wording_cursor !== undefined) {
+      if (dry_run !== true || (wording_cursor !== undefined && retain_content)) {
+        return reply(candidateError("invalid_input", "Use a dry run and retain only on the first request."));
+      }
+      body.wording_preview = true;
+      if (wording_cursor !== undefined) body.wording_cursor = wording_cursor;
+    }
     const reservation = retain_content ? pageContentCandidates.reserve(binding, content!) : undefined;
     if (reservation && !reservation.ok) return reply(reservation);
     try {
@@ -2784,17 +2793,19 @@ registerPluginTool(
   "diviops_rollback_snapshot_restore",
   {
     description:
-      "Restore one guarded rollback snapshot to its original post/page or Theme Builder layout target. Requires target edit permission, refuses content or captured Divi post-meta checksum drift with conflict before mutation, has no force override, writes through the shared full-content integrity/readback guard, restores captured supported post meta, invalidates Divi cache, and marks restore_applied only after verified readback. dry_run previews without writing. This MVP does not create a second pre-restore snapshot. Returns the standardized envelope.",
+      "Restore one guarded rollback snapshot to its original post/page, Theme Builder or ordinary Divi Library layout. For library content only, dry_run is mandatory first. Review all wording.next parts via wording_cursor, show the wording changes and get approval before passing library_confirmation. Older and shared library backups cannot be restored. Library undo keeps a recovery backup. Other targets follow the existing flow. Requires target edit permission, refuses content or captured Divi post-meta checksum drift with conflict before mutation, has no force override, writes through the shared full-content integrity/readback guard, restores captured supported post meta, invalidates Divi cache, and marks restore_applied only after verified readback. dry_run previews without writing. Outside the library this does not create a second pre-restore snapshot. Returns the standardized envelope.",
     inputSchema: {
+      library_confirmation: z.string().optional().describe("For ordinary library undo only. After user approval, send the token from the final dry_run preview for this snapshot and user within five minutes."),
+      wording_cursor: z.string().optional().describe("For library undo previews only. Pass wording.next with dry_run enabled and the same snapshot ID to read the next part."),
       snapshot_id: z.string().min(1).describe("Snapshot id to restore."),
       dry_run: z.boolean().optional().default(false).describe("Preview the checksum-bound restore without mutation."),
     },
     _meta: { idempotent: "false" },
   },
-  async ({ snapshot_id, dry_run }) => {
+  async ({ snapshot_id, dry_run, library_confirmation, wording_cursor }) => {
     const result = await wp.requestEnveloped(
       `/rollback-snapshot/restore/${encodeURIComponent(snapshot_id)}`,
-      { method: "POST", body: { dry_run } },
+      { method: "POST", body: { dry_run, library_confirmation, wording_cursor } },
     );
     return {
       content: [

@@ -66,6 +66,15 @@ components. WordPress and npm updates do not install or refresh a manually copie
 skill. A working MCP tool call proves connectivity only; native Divi authoring also
 requires a current `diviops-divi-5` skill in the active client session.
 
+### Preview wording changes and undo Divi Library edits
+
+- See old and new wording before replacing a whole Divi page, including separate tablet and phone texts. Uncertain pairs are marked “likely match”.
+- Preview and undo content changes to ordinary Divi Library items using backups made with this version or later. Shared items and older backups are excluded.
+- If another plugin embeds a library item on a page, check that page after undo. By default, DiviOps does not refresh embedding pages.
+- Better compatibility with newer PHP versions.
+
+Both features require Free Agent 1.5.66 and MCP Server 1.5.90 together. If your client uses npx, set the server command to `npx -y --package @diviops/mcp-server@1.5.90 diviops-mcp`. Keep your existing connection settings and restart the client.
+
 ## Quick start
 
 The first three steps prove connectivity; steps 4 and 5 establish native Divi
@@ -76,7 +85,7 @@ troubleshooting, see [SETUP.md](SETUP.md).
 
 Upload **`diviops-agent.zip`** (at the root of this repo) via **WP Admin → Plugins → Add New → Upload Plugin**, then activate it. Divi workflows require Divi 5.1+ on WordPress 6.5+.
 
-Use Free Agent 1.5.65 with MCP Server 1.5.89. On WordPress 6.5 to 7.2 without active Divi, you can now change the text of one plain heading or paragraph on an existing block-editor page. This is an early preview. You see the proposed change and confirm it before anything is saved. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Choose a heading or paragraph at the top level or inside groups and columns. Text with links, bold or other formatting, locked blocks, bound blocks and synced patterns cannot be edited. Edits to published pages go live immediately. DiviOps keeps a recovery revision with the previous content. If your site uses a page cache or CDN, check the public page after editing. Clear that cache if the old text still appears. [Block editor preview guide](SETUP.md#block-editor-preview).
+Use Free Agent 1.5.66 with MCP Server 1.5.90. On WordPress 6.5 to 7.2 without active Divi, you can now change the text of one plain heading or paragraph on an existing block-editor page. This is an early preview. You see the proposed change and confirm it before anything is saved. Inspect selected site content and create new drafts with headings, paragraphs, lists, groups, columns, buttons and images from your Media Library. Choose a heading or paragraph at the top level or inside groups and columns. Text with links, bold or other formatting, locked blocks, bound blocks and synced patterns cannot be edited. Edits to published pages go live immediately. DiviOps keeps a recovery revision with the previous content. If your site uses a page cache or CDN, check the public page after editing. Clear that cache if the old text still appears. [Block editor preview guide](SETUP.md#block-editor-preview).
 
 Verify: visit `http://your-site.local/wp-json/diviops/v1/schema/settings` — you should get a 401 (auth required).
 
